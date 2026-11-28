@@ -21,4 +21,7 @@ test('inline math becomes Unicode and money stays money', () => {
   expect(texToUnicode('\\frac{a+b}{2} \\in \\mathbb{R}')).toBe('(a+b)/2 ∈ ℝ')
   expect(texToUnicode('\\hat{H} \\lvert\\Psi\\rvert^2')).toBe('H\u0302 |Ψ|²')
   expect(inlineToUnicode('the $\\hat{p} = -i\\hbar\\nabla$ term')).toBe('the p\u0302 = -iℏ∇ term')
+  expect(texToUnicode('x = \\frac{-b \\pm \\sqrt{b^2 - 4ac}}{2a}')).toBe('x = (-b ± √(b² - 4ac))/(2a)')
+  expect(texToUnicode('\\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix}')).toBe('[1 0; 0 1]')
+  expect(texToUnicode('\\int_{-\\infty}^{\\infty} e^{-x^2}\\,dx')).toBe('∫_(-∞)^∞ e^(-x²) dx')
 })

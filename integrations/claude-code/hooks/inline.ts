@@ -13,7 +13,7 @@ const SYMBOLS: Record<string, string> = {
   Gamma: 'Γ', Delta: 'Δ', Theta: 'Θ', Lambda: 'Λ', Xi: 'Ξ', Pi: 'Π', Sigma: 'Σ',
   Upsilon: 'Υ', Phi: 'Φ', Psi: 'Ψ', Omega: 'Ω',
   infty: '∞', partial: '∂', nabla: '∇', hbar: 'ℏ', ell: 'ℓ', emptyset: '∅',
-  sum: '∑', prod: '∏', int: '∫', oint: '∮', sqrt: '√',
+  sum: '∑', prod: '∏', int: '∫', iint: '∬', iiint: '∭', oint: '∮',
   pm: '±', mp: '∓', times: '×', div: '÷', cdot: '·', cdots: '⋯', ldots: '…', dots: '…',
   le: '≤', leq: '≤', ge: '≥', geq: '≥', ne: '≠', neq: '≠', approx: '≈', sim: '∼', simeq: '≃',
   equiv: '≡', propto: '∝', ll: '≪', gg: '≫',
@@ -53,35 +53,73 @@ export function inlineToUnicode(markdown: string): string {
   )
 }
 
-/** A best-effort Unicode rendering of a short TeX formula. */
+// Delimiters a matrix environment draws around its rows.
+const MATRIX_FENCES: Record<string, [string, string]> = {
+  matrix: ['', ''], pmatrix: ['(', ')'], bmatrix: ['[', ']'], Bmatrix: ['{', '}'],
+  vmatrix: ['|', '|'], Vmatrix: ['‖', '‖'], smallmatrix: ['', ''],
+}
+
+/** A best-effort one-line Unicode rendering of a TeX formula. */
 export function texToUnicode(tex: string): string {
-  let out = tex
-  for (let pass = 0; pass < 3; pass++) {
+  // Known symbols first, so fractions and roots see one-character operands.
+  let out = tex.replace(/\\([A-Za-z]+)(?![A-Za-z])/g, (whole, name: string) => SYMBOLS[name] ?? whole)
+  out = environments(out)
+  for (let pass = 0; pass < 4; pass++) {
     out = out
+      .replace(/\^\{([^{}]*)\}|\^([^\s{}\\(])/g, (w, a: string | undefined, b: string | undefined) => script(a ?? b ?? '', SUPERSCRIPT, '^'))
+      .replace(/_\{([^{}]*)\}|_([^\s{}\\(])/g, (w, a: string | undefined, b: string | undefined) => script(a ?? b ?? '', SUBSCRIPT, '_'))
       .replace(/\\(?:mathbb|Bbb)\{(\w)\}/g, (w, c: string) => DOUBLE_STRUCK[c] ?? c)
-      .replace(/\\(hat|bar|overline|tilde|vec|dot|ddot)\{(\\?[A-Za-z]+)\}/g, (w, accent: string, base: string) =>
-        `${base.startsWith('\\') ? (SYMBOLS[base.slice(1)] ?? base.slice(1)) : base}${ACCENTS[accent] ?? ''}`)
-      .replace(/\\(?:mathbf|mathrm|mathit|mathsf|text|textbf|operatorname|boldsymbol)\{([^{}]*)\}/g, '$1')
-      .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, (w, a: string, b: string) => `${group(a)}/${group(b)}`)
+      .replace(/\\(hat|bar|overline|tilde|vec|dot|ddot)\{([^{}]{1,2})\}/g, (w, accent: string, base: string) =>
+        `${base}${ACCENTS[accent] ?? ''}`)
+      .replace(/\\(?:mathbf|mathrm|mathit|mathsf|mathcal|text|textbf|textrm|operatorname|boldsymbol)\{([^{}]*)\}/g, '$1')
+      .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (w, a: string, b: string) => `${group(a)}/${group(b)}`)
       .replace(/\\sqrt\{([^{}]*)\}/g, (w, a: string) => `√${group(a)}`)
+      .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, (w, a: string, b: string) => `C(${a}, ${b})`)
       .replace(/\\(?:left|right|big|Big|bigg|Bigg)(?=[()[\]|.]|\\[{}|])/g, '')
   }
   out = out
-    .replace(/\\([A-Za-z]+|[,;! ])/g, (w, name: string) => SYMBOLS[name] ?? name)
+    .replace(/\\([,;! ])/g, (w, name: string) => SYMBOLS[name] ?? '')
+    .replace(/\\\|/g, '‖')
     .replace(/\\([{}$%&#_])/g, '$1')
-    .replace(/\^\{([^{}]*)\}|\^(\S)/g, (w, a: string | undefined, b: string | undefined) => script(a ?? b ?? '', SUPERSCRIPT, '^'))
-    .replace(/_\{([^{}]*)\}|_(\S)/g, (w, a: string | undefined, b: string | undefined) => script(a ?? b ?? '', SUBSCRIPT, '_'))
+    .replace(/\\([A-Za-z]+)/g, '$1')
     .replace(/[{}]/g, '')
-  return out
+    .replace(/[ \t]{2,}/g, ' ')
+  return out.trim()
 }
 
+// Flattens matrix, cases, and alignment environments onto one line: cells
+// joined by spaces, rows by "; ", matrices inside their delimiters.
+function environments(tex: string): string {
+  return tex.replace(/\\begin\{(\w+)\*?\}(?:\{[^{}]*\})?([\s\S]*?)\\end\{\1\*?\}/g, (w, name: string, body: string) => {
+    const rows = body
+      .split(/\\\\(?:\[[^\]]*\])?/)
+      .map((row) => row.trim())
+      .filter(Boolean)
+    if (name in MATRIX_FENCES) {
+      const [open, close] = MATRIX_FENCES[name] ?? ['', '']
+      return `${open}${rows.map((row) => row.split('&').map((cell) => cell.trim()).join('  ')).join('; ')}${close}`
+    }
+    if (name === 'cases') {
+      return `{ ${rows.map((row) => row.split('&').map((cell) => cell.trim()).join(' if ')).join('; ')}`
+    }
+    return rows.map((row) => row.replace(/&/g, '')).join(';  ')
+  })
+}
+
+// Superscript and subscript characters, and combining marks, belong to the
+// atom before them.
+const ATTACHED = /[\u0300-\u036f\u20d0-\u20ff⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱᵀ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑᵢⱼₖₙₜₓ]/g
+
 function group(text: string): string {
-  // A lone number or symbol needs no parentheses; anything longer does,
-  // so 1/(2a) never reads as (1/2)a.
-  return /^(\d+(\.\d+)?|[A-Za-z]|[^\x00-\x7f])$/.test(text) ? text : `(${text})`
+  // One atom (a number, or a symbol with its scripts) needs no parentheses;
+  // anything longer does, so 1/(2a) never reads as (1/2)a.
+  const trimmed = text.trim()
+  const atoms = trimmed.replace(ATTACHED, '')
+  return /^(\d+(\.\d+)?|.)$/u.test(atoms) ? trimmed : `(${trimmed})`
 }
 
 function script(text: string, table: Record<string, string>, mark: string): string {
   const chars = [...text]
-  return chars.every((c) => table[c]) ? chars.map((c) => table[c]).join('') : `${mark}(${text})`
+  if (chars.every((c) => table[c])) return chars.map((c) => table[c]).join('')
+  return chars.length === 1 ? `${mark}${text}` : `${mark}(${text})`
 }
