@@ -12,8 +12,12 @@ export const DRAWING_IMAGE_BYTES = 2 * 1024 * 1024
 
 export type Budget = { bytes: number }
 
+// Display math sits flush with the prose, indented a little like LaTeX's
+// fleqn layout, instead of centered across the width.
+const DISPLAY_INDENT = 2
+
 /**
- * Prose as Markdown and each formula as a centered Image (a Unicode
+ * Prose as Markdown and each formula as an indented Image (a Unicode
  * rendering as alt, which terminals without images show instead),
  * or the formula's source when it could not be drawn or the drawing's image
  * budget is spent. `prefix` keeps keys unique across several bodies.
@@ -42,7 +46,7 @@ export function interleave(
     }
     options.budget.bytes -= outcome.bytes
     nodes.push(
-      <Box key={`b${key}`} flexDirection="row" justifyContent="center" marginY={1}>
+      <Box key={`b${key}`} flexDirection="row" paddingLeft={DISPLAY_INDENT} marginY={1}>
         <Image
           key={`m${key}`}
           source={{ png: outcome.png }}

@@ -56,8 +56,9 @@ export async function renderAll(
   viewportColumns: number,
 ): Promise<Outcome[]> {
   if (isUnavailable) return texs.map(() => ({ code: 'unavailable' }))
-  const cell = settings.cell ?? (await measure($, settings, viewportColumns))
-  if (!cell) return texs.map(() => ({ code: isUnavailable ? 'unavailable' : 'bad_response' }))
+  const measuredCell = settings.cell ?? (await measure($, settings, viewportColumns))
+  if (!measuredCell) return texs.map(() => ({ code: isUnavailable ? 'unavailable' : 'bad_response' }))
+  const cell = oversampled(measuredCell)
   const keyOf = (tex: string) =>
     JSON.stringify([tex, cell.w, cell.h, settings.color, settings.scale, settings.weight, columns])
 
@@ -81,6 +82,16 @@ export async function renderAll(
       return cache.get(key) ?? inflight.get(key) ?? Promise.resolve({ code: 'bad_response' })
     }),
   )
+}
+
+// A cell under 24 px tall is almost always reported in logical points (tmux
+// on a Retina display): render it at twice the pixels. The picture covers
+// the same columns and rows, so only its sharpness changes.
+const LOGICAL_CELL_HEIGHT = 24
+
+function oversampled(cell: Cell): Cell {
+  const factor = cell.h < LOGICAL_CELL_HEIGHT ? 2 : 1
+  return { w: cell.w * factor, h: cell.h * factor }
 }
 
 let measuring: Promise<Cell | undefined> | undefined

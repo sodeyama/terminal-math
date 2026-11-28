@@ -19,7 +19,7 @@ function reply(text: string) {
 }
 
 // Answers `tmath mod-render` the way the binary does; records each request.
-function fakeTmath(on: Parameters<TestBody>[1], calls: Request[], refuse = new Set<string>()) {
+function fakeTmath(on: Parameters<TestBody>[1], calls: Request[], refuse = new Set<string>(), cell = { w: 14, h: 30 }) {
   on('process.run', (_$, e) => {
     const request = JSON.parse(e.init?.stdin ?? '{}') as Request
     calls.push(request)
@@ -32,7 +32,7 @@ function fakeTmath(on: Parameters<TestBody>[1], calls: Request[], refuse = new S
     return {
       value: {
         exitCode: 0,
-        stdout: JSON.stringify({ v: 1, geometry: { cell_w: 14, cell_h: 30, source: 'tty' }, items }),
+        stdout: JSON.stringify({ v: 1, geometry: { cell_w: cell.w, cell_h: cell.h, source: 'tty' }, items }),
         stderr: '',
         isStdoutTruncated: false,
         isStderrTruncated: false,
@@ -104,4 +104,13 @@ test('a missing binary leaves the reply as text and says so once', async ($, on)
     await ui.unmount()
   }
   expect(toasts.filter((text) => text.includes('unavailable'))).toHaveLength(1)
+})
+
+test('a cell reported in logical points is rendered at twice the pixels', async ($, on) => {
+  const calls: Request[] = []
+  fakeTmath(on, calls, new Set(), { w: 7, h: 15 })
+  const ui = await $.ui.mount(reply('$$a = b$$'))
+  expect(await ui.findAll({ type: 'Image' })).toHaveLength(1)
+  expect(calls[1]?.cell).toEqual({ w: 14, h: 30 })
+  await ui.unmount()
 })
