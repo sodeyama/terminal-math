@@ -202,8 +202,11 @@ watcher.
   wording: tmath stays a standalone renderer; an optional Claude Code mod
   may call it as a subprocess, with the same privacy and no-network rules.
   Accepted; AGENTS.md Product Boundaries carries the exception.
-- **D2 Where math is drawn.** Proposed: inline in the transcript (like
-  every surveyed mod), not a side pane.
+- **D2 Where math is drawn.** Inline in the transcript (like every
+  surveyed mod). Amended 2026-11-29 at the maintainer's request: a math
+  pane docked beside the transcript also shows each finished reply's prose
+  and formulas interleaved; the `display` setting picks `both` (default),
+  `inline`, or `pane`.
 - **D3 Inline `$…$`.** Proposed: Unicode text in V1; inline images are a
   later phase.
 - **D4 Shell integration.** Proposed: `claude_code = "mod"` makes the
