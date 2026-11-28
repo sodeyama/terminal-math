@@ -32,6 +32,8 @@ the `typst-assets` crate for the authoritative font inventory and notices.
 | typst | 0.13.x (via typst-as-lib 0.14.4) | Apache-2.0 |
 | typst-as-lib | 0.14.4 | MIT |
 | typst-render | 0.13.x | Apache-2.0 |
+| resvg / usvg (direct since the math fast path; already used by typst-render) | 0.43.x | MPL-2.0 |
+| tiny-skia | 0.11.x | BSD-3-Clause |
 | pulldown-cmark | 0.13.x | MIT |
 | png | 0.18.x | MIT OR Apache-2.0 |
 | serde / serde_json | 1.x | MIT OR Apache-2.0 |
