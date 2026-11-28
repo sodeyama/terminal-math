@@ -3,7 +3,8 @@
 ## Status
 
 - Checklist state: **In progress** — T-M-101..T-M-103 complete (6c7a5d3),
-  T-M-201 (c571a03), T-M-202 (396271b);
+  T-M-201 (c571a03), T-M-202 (396271b), T-M-401..T-M-403 (07e17ca,
+  62a9825; real-terminal evidence pending);
   T-M-001 recorded (c79c33e) but its quiet-machine re-run is still open
 - Plan: `../plans/main.md`
 - Acceptance contract: `../tests/main.md`
@@ -59,11 +60,11 @@ land as separate docs commits, per AGENTS.md.
 
 ## Phase 4 — The mod
 
-- [ ] **T-M-401** Mod skeleton, manifest, `marketplace.json`, version
+- [x] **T-M-401** Mod skeleton, manifest, `marketplace.json`, version
   handshake, missing-binary toast. (AT-M-401, AT-M-405)
-- [ ] **T-M-402** Segmenter with streaming open-tail rule and Unicode
+- [x] **T-M-402** Segmenter with streaming open-tail rule and Unicode
   inline math. (AT-M-402, AT-M-407)
-- [ ] **T-M-403** Batching, in-flight guard, bounded memory cache.
+- [x] **T-M-403** Batching, in-flight guard, bounded memory cache.
   (AT-M-403, AT-M-404, AT-M-406)
 - [ ] **T-M-404** Shell wrapper `[agent] claude_code = "mod"`.
   (AT-M-408)
