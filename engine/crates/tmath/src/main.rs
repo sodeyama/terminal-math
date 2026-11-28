@@ -29,6 +29,7 @@ mod agent_viewer;
 mod agent_watcher;
 mod config;
 mod layout;
+mod mod_render;
 mod native_render;
 mod native_stream;
 mod native_watch;
@@ -63,6 +64,7 @@ fn run() -> Result<i32, String> {
         "agent-enable" => agent_allowlist::run_enable(&args[1..]),
         "agent-disable" => agent_allowlist::run_disable(&args[1..]),
         "agent-allowed" => agent_allowlist::run_allowed(&args[1..]),
+        "mod-render" => mod_render::run_mod_render(&args[1..]),
         "--help" | "-h" | "help" => {
             print!("{}", help_text());
             Ok(0)
@@ -79,7 +81,7 @@ fn help_text() -> String {
     format!(
         "tmath {version} — render Markdown + LaTeX as scrollback-anchored images.\n\
          \n\
-         USAGE:\n  tmath render [OPTIONS] <file | ->\n  tmath watch [OPTIONS] <file>\n  tmath agent [OPTIONS]\n  tmath agent-viewer <socket-path>\n  tmath agent-enable [<dir>]\n  tmath agent-disable [<dir>]\n  tmath agent-allowed [<dir>]\n  tmath diagnose\n  tmath --help\n  tmath --version\n\
+         USAGE:\n  tmath render [OPTIONS] <file | ->\n  tmath watch [OPTIONS] <file>\n  tmath agent [OPTIONS]\n  tmath agent-viewer <socket-path>\n  tmath agent-enable [<dir>]\n  tmath agent-disable [<dir>]\n  tmath agent-allowed [<dir>]\n  tmath mod-render       (JSON request on stdin; used by the Claude Code mod)\n  tmath diagnose\n  tmath --help\n  tmath --version\n\
          \n\
          OPTIONS (render):\n  --content-width <px>  Render width in pixels (overrides auto-fit; default 480 without a terminal)\n  --font-size <px>      Base font size in pixels (overrides auto-fit; default 14 without a terminal)\n\
          \n\

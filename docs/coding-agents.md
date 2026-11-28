@@ -76,6 +76,18 @@ that file. A legacy `agent-allowlist` file is migrated automatically on first
 load. The file starts with an empty allowlist after install, so nothing changes
 until you run `tmath agent-enable`.
 
+## Claude Code mod (planned, in development)
+
+A Claude Code mod that draws math inline in the transcript is being built
+under `specs/claude-code-mod-v1/`; it is **not released**. Its engine entry
+point already exists: `tmath mod-render` reads one JSON request on stdin
+(`{"v":1,"items":[{"id":"a","tex":"x^2"}],"cell":{"w":14,"h":30}}`) and
+writes one JSON response with a base64 PNG per formula, each sized to whole
+terminal cells. It never touches the terminal, renders the formulas of a
+request in parallel, and never echoes formula text. Limits: 64 formulas and
+256 KiB of TeX per request; a refused request exits with status 2 and a
+stable error code.
+
 ## Per-agent notes
 
 All agents appear the same to the watcher (a pane + text). The differences are
