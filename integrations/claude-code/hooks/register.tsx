@@ -33,6 +33,12 @@ const replies = atom({ plugin: 'tmath', key: 'replies' } as const, [] as PaneRep
 
 type Display = 'inline' | 'pane' | 'both'
 
+// Near-white ink and a 0.72 edge-coverage gamma: the values tmath's viewer
+// measured to match the brightness of terminal text on a dark background
+// (thin antialiased strokes otherwise read faded next to the terminal font).
+const DEFAULT_COLOR = '#f5f9fd'
+const DEFAULT_WEIGHT = 0.72
+
 export const register: Register = (on, options) => {
   reset()
   const settings = settingsFrom(options)
@@ -139,7 +145,7 @@ function tellIfMissing($: EngineInterface, told: { isMissing: boolean }, binary:
 function settingsFrom(options: Record<string, unknown>): Settings {
   const number = (value: unknown, fallback: number, min: number, max: number) =>
     typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max ? value : fallback
-  const color = typeof options.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(options.color) ? options.color : '#e6e6e6'
+  const color = typeof options.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(options.color) ? options.color : DEFAULT_COLOR
   const binary = typeof options.tmath_path === 'string' && options.tmath_path.trim() ? options.tmath_path.trim() : 'tmath'
   const w = number(options.cell_width, 0, 0, 256)
   const h = number(options.cell_height, 0, 0, 256)
@@ -147,7 +153,7 @@ function settingsFrom(options: Record<string, unknown>): Settings {
     binary,
     color,
     scale: number(options.scale, 1, 0.5, 3),
-    weight: number(options.weight, 1, 0.5, 2),
+    weight: number(options.weight, DEFAULT_WEIGHT, 0.5, 2),
     ...(w >= 1 && h >= 1 ? { cell: { w: Math.round(w), h: Math.round(h) } } : {}),
   }
 }

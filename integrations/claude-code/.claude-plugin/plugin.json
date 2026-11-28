@@ -39,7 +39,7 @@
       "type": "string",
       "title": "Ink color",
       "description": "Formula color as #rrggbb",
-      "default": "#e6e6e6"
+      "default": "#f5f9fd"
     },
     "scale": {
       "type": "number",
@@ -52,8 +52,8 @@
     "weight": {
       "type": "number",
       "title": "Weight",
-      "description": "Stroke weight: below 1 is bolder, above 1 is lighter",
-      "default": 1,
+      "description": "Stroke weight as an edge gamma: lower is bolder and brighter, 1 is unchanged, above 1 is lighter",
+      "default": 0.72,
       "min": 0.5,
       "max": 2
     },
