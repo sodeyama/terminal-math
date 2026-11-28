@@ -56,6 +56,11 @@ reference. Do not treat it as current product guidance.
 
 - Build a standalone terminal renderer, not a plugin, browser extension, shell integration, or
   standalone terminal emulator.
+- Exception: an optional Claude Code mod under `integrations/claude-code/` may call the `tmath`
+  binary as a subprocess and draw its PNG output through Claude Code's own `Image` element
+  (`specs/claude-code-mod-v1/`). The mod stays a thin adapter: rendering, limits, and fail-closed
+  behavior live in the Rust crates; the mod must not persist content, must not use the network,
+  and must not spawn anything other than the configured `tmath` binary.
 - Do not call Ghostty-specific CLI, AppleScript, configuration, or application APIs. Ghostty is
   one verified outer terminal, not a required application dependency.
 - Image display uses the Kitty graphics protocol. Ghostty is the verified primary terminal;
@@ -125,6 +130,8 @@ docs/
 specs/herdr-math-v1/           # superseded V1, kept for reference
 specs/terminal-math-v2/        # superseded V2, kept for reference
 specs/terminal-math-v3/        # current specification triad
+specs/claude-code-mod-v1/      # optional Claude Code mod integration
+integrations/claude-code/      # the Claude Code mod (TypeScript, thin adapter)
 ```
 
 Keep generated output under `dist/` and `target/`, coverage under `coverage/`, and local runtime
