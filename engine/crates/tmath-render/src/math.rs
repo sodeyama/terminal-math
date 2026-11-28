@@ -53,6 +53,33 @@ pub(crate) fn render_formula_with_deadline(
     limits: &Limits,
     deadline: &RenderDeadline,
 ) -> Result<MathImage, RenderError> {
+    // The formula has no pixel dimensions to check (it is vector, not
+    // raster); its size is bounded on SVG byte length alone. The composed
+    // page's rasterized PNG still goes through the unchanged
+    // `check_image_width_px`/`check_image_height_px`/`check_image_pixels`
+    // checks in `prose.rs` once Typst renders the full page.
+    formula_svg(
+        latex,
+        display,
+        options.font_size_pt,
+        theme_text_color(),
+        limits,
+        deadline,
+    )
+}
+
+/// Lays out one formula with RaTeX and emits a standalone outline SVG whose
+/// user unit is `1 / em_units` of an em: the returned `width_pt`,
+/// `height_pt`, and `depth_pt` are in those user units. Holds no shared
+/// engine state, so callers may run it on many threads at once.
+pub(crate) fn formula_svg(
+    latex: &str,
+    display: bool,
+    em_units: f64,
+    color: Color,
+    limits: &Limits,
+    deadline: &RenderDeadline,
+) -> Result<MathImage, RenderError> {
     let ast = parse(latex).map_err(invalid_latex_error)?;
     let layout_options = LayoutOptions {
         style: if display {
@@ -60,31 +87,26 @@ pub(crate) fn render_formula_with_deadline(
         } else {
             MathStyle::Text
         },
-        color: theme_text_color(),
+        color,
         ..LayoutOptions::default()
     };
     let layout_box = layout(&ast, &layout_options);
     let display_list = to_display_list(&layout_box);
     deadline.checkpoint()?;
-    let font_size_pt = options.font_size_pt;
-    let width_pt = display_list.width * font_size_pt;
-    let height_pt = display_list.height * font_size_pt;
-    let depth_pt = display_list.depth * font_size_pt;
+    let width_pt = display_list.width * em_units;
+    let height_pt = display_list.height * em_units;
+    let depth_pt = display_list.depth * em_units;
     let svg_options = SvgOptions {
-        font_size: font_size_pt,
+        font_size: em_units,
         padding: 0.0,
         embed_glyphs: true,
         ..SvgOptions::default()
     };
     let svg = render_to_svg(&display_list, &svg_options).into_bytes();
     deadline.checkpoint()?;
-    // The formula has no pixel dimensions to check (it is vector, not
-    // raster); its size is bounded on SVG byte length alone. The composed
-    // page's rasterized PNG still goes through the unchanged
-    // `check_image_width_px`/`check_image_height_px`/`check_image_pixels`
-    // checks in `prose.rs` once Typst renders the full page.
-    let scaled_limits = limits.scaled(options.device_pixel_ratio);
-    scaled_limits.check_math_svg_bytes(svg.len() as u64)?;
+    // SVG markup length does not grow with device pixel ratio, so the
+    // unscaled limit applies (see `ScaledLimits::math_svg_bytes`).
+    limits.scaled(1).check_math_svg_bytes(svg.len() as u64)?;
     deadline.checkpoint()?;
 
     Ok(MathImage {

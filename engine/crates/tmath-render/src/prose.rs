@@ -238,7 +238,7 @@ fn render_typst_source(
 /// the user as weaker "glow"). A sub-1.0 exponent lifts partial coverage —
 /// `a' = 255 * (a/255)^γ` — restoring perceived stem weight without
 /// touching fully-opaque ink or fully-transparent background.
-const EDGE_ALPHA_GAMMA: f64 = 0.72;
+pub(crate) const EDGE_ALPHA_GAMMA: f64 = 0.72;
 
 /// Applies [`EDGE_ALPHA_GAMMA`] to every antialiased edge pixel of a
 /// premultiplied RGBA8 buffer (tiny-skia `Pixmap::data_mut` layout), scaling
@@ -247,11 +247,20 @@ const EDGE_ALPHA_GAMMA: f64 = 0.72;
 /// (`a == 255`) and fully transparent (`a == 0`) pixels pass through
 /// untouched, so ink color and background stay exactly as rendered.
 fn boost_edge_alpha(premultiplied_rgba: &mut [u8]) {
+    boost_edge_alpha_with_gamma(premultiplied_rgba, EDGE_ALPHA_GAMMA);
+}
+
+/// [`boost_edge_alpha`] with an explicit exponent; `1.0` leaves the buffer
+/// unchanged. Callers validate `gamma` to a finite positive value.
+pub(crate) fn boost_edge_alpha_with_gamma(premultiplied_rgba: &mut [u8], gamma: f64) {
+    if gamma == 1.0 {
+        return;
+    }
     // 256-entry LUT: pow per distinct alpha value, not per pixel.
     let mut boosted = [0u8; 256];
     for (alpha, out) in boosted.iter_mut().enumerate() {
         let normalized = alpha as f64 / 255.0;
-        *out = (255.0 * normalized.powf(EDGE_ALPHA_GAMMA)).round() as u8;
+        *out = (255.0 * normalized.powf(gamma)).round() as u8;
     }
     for pixel in premultiplied_rgba.chunks_exact_mut(4) {
         let alpha = pixel[3];

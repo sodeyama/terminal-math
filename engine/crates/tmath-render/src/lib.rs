@@ -7,6 +7,7 @@ mod hash;
 mod limits;
 mod markdown;
 mod math;
+mod math_raster;
 mod options;
 mod planner;
 mod prose;
@@ -21,6 +22,10 @@ pub use hash::content_hash;
 pub use limits::{Limits, ScaledLimits};
 pub use markdown::{parse_blocks, parse_blocks_limited};
 pub use math::{render_formula, MathImage};
+pub use math_raster::{
+    render_math_batch, render_math_raster, CellBox, MathItem, MathRaster, MathRasterOptions,
+    MAX_CELLS, MAX_CELL_PX, MAX_WORKERS,
+};
 pub use options::{
     CjkFont, RenderOptions, RenderOptionsError, DARK_THEME_TEXT_COLOR, TABLE_STROKE_COLOR,
 };

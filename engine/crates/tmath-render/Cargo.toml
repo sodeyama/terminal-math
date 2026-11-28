@@ -16,6 +16,9 @@ ratex-types = "=0.1.14"
 typst-as-lib = { version = "=0.14.4", features = ["typst-kit-fonts", "typst-kit-embed-fonts"] }
 typst = "0.13"
 typst-render = "0.13"
+# Same feature set typst-render already enables: no system fonts, no text
+# shaping. Used directly by the math fast path (`math_raster.rs`).
+resvg = { version = "0.43", default-features = false, features = ["raster-images"] }
 pulldown-cmark = { version = "0.13", default-features = false }
 png = { workspace = true }
 serde = { workspace = true }
