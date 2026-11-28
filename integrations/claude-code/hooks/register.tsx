@@ -1,76 +1,118 @@
 // Terminal Math for Claude Code: typesets the display math in Claude's
-// replies with the local `tmath` binary and draws it inline as images.
+// replies with the local `tmath` binary and draws it as images, inline in
+// the transcript, in a math pane beside it, or both.
 //
 // The mod is a thin adapter (AGENTS.md): rendering, limits, and fail-closed
 // behavior live in `tmath mod-render`. It spawns nothing but that binary,
-// writes no files, uses no network, and keeps rendered pictures in memory
-// only. Whatever cannot be drawn stays as the original TeX text.
+// writes no files, uses no network, and keeps rendered pictures and pane
+// replies in memory only. Whatever cannot be drawn stays as the TeX text.
 
-import type { Register } from 'claude-code'
+import { atom, read, update } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
+import type { PaneReply } from '../types'
 import { renderAll, reset, unavailable, type Settings } from './client'
 import { inlineToUnicode } from './inline'
 import { split } from './segment'
+import { DRAWING_IMAGE_BYTES, formulasOf, interleave } from './view'
 
-// Claude Code's `Image` takes at most 2 MiB of source per drawn message.
-const MESSAGE_IMAGE_BYTES = 2 * 1024 * 1024
+const PANE = 'tmath-math'
+const COMMAND = 'tmath'
 // Cells kept free beside a formula: the reply gutter plus a margin.
 const GUTTER_COLUMNS = 4
+// Finished replies the pane keeps, newest first.
+const PANE_REPLIES = 20
+// The dock width the pane asks for (the surface caps it at 45%).
+const PANE_COLUMNS = 72
+
+// Change the tag when PaneReply changes: it declines what an earlier version
+// stored, which outlives a reload.
+const replies = atom({ plugin: 'tmath', key: 'replies' } as const, [] as PaneReply[], { shape: 'replies-1' })
+
+type Display = 'inline' | 'pane' | 'both'
 
 export const register: Register = (on, options) => {
   reset()
   const settings = settingsFrom(options)
   const inline = options.inline_unicode !== false
-  let isToldMissing = false
+  const display: Display = options.display === 'inline' || options.display === 'pane' ? options.display : 'both'
+  const drawsInline = display !== 'pane'
+  const drawsPane = display !== 'inline'
+  const told = { isMissing: false }
+
+  on('session.start', async ($, e, next) => {
+    const started = await next(e)
+    if (drawsPane) {
+      await $.command.register({ name: COMMAND, description: 'Show replies with typeset math in a pane' })
+    }
+    return started
+  })
+
+  on('command.run', { command: COMMAND }, async ($) => {
+    const opened = await $.ui.open({ id: PANE, title: 'Math', columns: PANE_COLUMNS })
+    return { text: opened.isPlaced ? 'Math pane opened.' : 'The math pane waits for a wider terminal.' }
+  })
+
+  // Keep each finished main-loop reply that holds math for the pane.
+  on('turn.complete', async ($, e, next) => {
+    const result = await next(e)
+    if (!drawsPane || e.agentId || e.reason !== 'answer') return result
+    if (!split(result.text).some((piece) => piece.kind === 'math')) return result
+    await update($, replies, (list) =>
+      [{ id: e.turnId, text: result.text }, ...list.filter((reply) => reply.id !== e.turnId)].slice(0, PANE_REPLIES),
+    )
+    // Unasked, the surface seats it only on a wide terminal; /tmath opens it anywhere.
+    void $.ui.open({ id: PANE, title: 'Math', columns: PANE_COLUMNS })
+    return result
+  })
+
+  on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e, next) => {
+    if (e.surface !== 'terminal') return next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    const list = await read($, replies)
+    if (list.length === 0) {
+      return <Text dimColor>Replies with display math appear here, newest first.</Text>
+    }
+    const columns = Math.max(10, e.props.bodyColumns - 2)
+    const viewportColumns = e.viewport?.columns ?? 80
+    const parsed = list.map((reply) => split(reply.text))
+    const outcomes = await renderAll($, parsed.flatMap(formulasOf), settings, columns, viewportColumns)
+    tellIfMissing($, told, settings.binary)
+    const budget = { bytes: DRAWING_IMAGE_BYTES }
+    let offset = 0
+    return (
+      <Box flexDirection="column">
+        {parsed.map((pieces, r) => {
+          const own = outcomes.slice(offset, (offset += formulasOf(pieces).length))
+          return (
+            <Box key={`r${r}`} flexDirection="column" marginBottom={1}>
+              <Text dimColor>{r === 0 ? '── latest reply ──' : `── ${r} earlier ──`}</Text>
+              {interleave($, e, pieces, own, { inline, budget, prefix: `r${r}-` })}
+            </Box>
+          )
+        })}
+      </Box>
+    )
+  })
 
   on('ui.render', { component: 'AssistantMessage' }, async ($, e, next) => {
     if (e.surface !== 'terminal') return next(e)
     const text = e.props.text
     const pieces = split(text)
-    if (!pieces.some((piece) => piece.kind === 'math')) {
-      if (!inline || !text.includes('$')) return next(e)
+    const hasMath = pieces.some((piece) => piece.kind === 'math')
+    if (!hasMath || !drawsInline) {
+      if (!inline || !text.includes('$') || hasMath) return next(e)
       return next({ ...e, props: { ...e.props, text: inlineToUnicode(text) } })
     }
 
     const viewportColumns = e.viewport?.columns ?? 80
     const columns = Math.max(10, viewportColumns - GUTTER_COLUMNS)
-    const texs = pieces.flatMap((piece) => (piece.kind === 'math' ? [piece.tex] : []))
-    const outcomes = await renderAll($, texs, settings, columns, viewportColumns)
-    if (unavailable()) {
-      if (!isToldMissing) {
-        isToldMissing = true
-        $.ui.toast(`Terminal Math: '${settings.binary} mod-render' is unavailable; math stays as TeX`)
-      }
-      return next(e)
-    }
+    const outcomes = await renderAll($, formulasOf(pieces), settings, columns, viewportColumns)
+    tellIfMissing($, told, settings.binary)
+    if (unavailable()) return next(e)
 
-    const { Box, Text, Markdown, Image } = $.ui.resolve(e)
-    let budget = MESSAGE_IMAGE_BYTES
-    let mathIndex = 0
-    const body = pieces.map((piece, i) => {
-      if (piece.kind === 'prose') {
-        const prose = piece.text.replace(/^\n+|\n+$/g, '')
-        if (!prose.trim()) return null
-        return <Markdown key={`p${i}`} text={inline ? inlineToUnicode(prose) : prose} />
-      }
-      const outcome = outcomes[mathIndex++]
-      if (!outcome || !('png' in outcome) || outcome.bytes > budget) {
-        return <Markdown key={`p${i}`} text={piece.source} />
-      }
-      budget -= outcome.bytes
-      return (
-        <Box key={`b${i}`} flexDirection="row" justifyContent="center" marginY={1}>
-          <Image
-            key={`m${i}`}
-            source={{ png: outcome.png }}
-            columns={outcome.columns}
-            rows={outcome.rows}
-            alt={piece.tex.replace(/\s+/g, ' ')}
-          />
-        </Box>
-      )
-    })
-
+    const { Box, Text } = $.ui.resolve(e)
+    const body = interleave($, e, pieces, outcomes, { inline, budget: { bytes: DRAWING_IMAGE_BYTES }, prefix: '' })
     // A tree drawn here replaces the engine's reply row, which opens with a
     // blank line and a "● " gutter on a reply's first block.
     return (
@@ -82,6 +124,13 @@ export const register: Register = (on, options) => {
       </Box>
     )
   })
+}
+
+// Says once per session that the binary could not run.
+function tellIfMissing($: EngineInterface, told: { isMissing: boolean }, binary: string) {
+  if (!unavailable() || told.isMissing) return
+  told.isMissing = true
+  $.ui.toast(`Terminal Math: '${binary} mod-render' is unavailable; math stays as TeX`)
 }
 
 function settingsFrom(options: Record<string, unknown>): Settings {

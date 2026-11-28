@@ -18,6 +18,17 @@
     "ghostty"
   ],
   "userConfig": {
+    "display": {
+      "type": "string",
+      "title": "Where math is drawn",
+      "description": "inline: in the transcript; pane: in a math pane beside it (/tmath opens it); both: in both",
+      "options": [
+        "both",
+        "inline",
+        "pane"
+      ],
+      "default": "both"
+    },
     "tmath_path": {
       "type": "string",
       "title": "tmath binary",
@@ -68,5 +79,6 @@
       "description": "Show inline $...$ math as Unicode text",
       "default": true
     }
-  }
+  },
+  "types": "./types/index.d.ts"
 }
