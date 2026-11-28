@@ -21,7 +21,7 @@
     "display": {
       "type": "string",
       "title": "Where math is drawn",
-      "description": "inline: in the transcript; pane: in a math pane beside it (/tmath opens it); both: in both",
+      "description": "inline: in the transcript; pane: in a math pane beside it (/tmath-pane opens it); both: in both",
       "options": [
         "both",
         "inline",

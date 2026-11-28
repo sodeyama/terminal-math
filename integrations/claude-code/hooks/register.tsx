@@ -17,7 +17,7 @@ import { split } from './segment'
 import { DRAWING_IMAGE_BYTES, formulasOf, interleave } from './view'
 
 const PANE = 'tmath-math'
-const COMMAND = 'tmath'
+const COMMAND = 'tmath-pane'
 // Cells kept free beside a formula: the reply gutter plus a margin.
 const GUTTER_COLUMNS = 4
 // Finished replies the pane keeps, newest first.
@@ -61,7 +61,7 @@ export const register: Register = (on, options) => {
     await update($, replies, (list) =>
       [{ id: e.turnId, text: result.text }, ...list.filter((reply) => reply.id !== e.turnId)].slice(0, PANE_REPLIES),
     )
-    // Unasked, the surface seats it only on a wide terminal; /tmath opens it anywhere.
+    // Unasked, the surface seats it only on a wide terminal; /tmath-pane opens it anywhere.
     void $.ui.open({ id: PANE, title: 'Math', columns: PANE_COLUMNS })
     return result
   })
