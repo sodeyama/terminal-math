@@ -82,8 +82,9 @@
 - **AT-M-407** Inline `$…$` is shown as Unicode text.
 - **AT-M-409** With `display` = `pane` or `both`, a finished main-loop
   reply holding display math appears in the math pane with its prose and
-  formulas in document order, newest reply first; `/tmath-pane` opens the pane
-  at any width; subagent turns and replies without display math are not
+  formulas in document order, newest reply first; `/tmath` opens the pane
+  at any width (taking the command over from the tmath skill where it is
+  installed); subagent turns and replies without display math are not
   added.
 - **AT-M-408** With `[agent] claude_code = "mod"`, the shell wrapper runs
   `claude` untouched and starts no watcher; other agents are unaffected.
