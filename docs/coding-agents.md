@@ -88,6 +88,14 @@ request in parallel, and never echoes formula text. Limits: 64 formulas and
 256 KiB of TeX per request; a refused request exits with status 2 and a
 stable error code.
 
+Without a `cell` in the request, `mod-render` measures the cell from the tty
+of the nearest ancestor process that has one (Claude Code itself): it opens
+the device read-only and non-blocking, reads only the window size, and never
+reads or writes terminal bytes. On macOS it finds that tty with one
+`/bin/ps` call (about 2 ms). Inside tmux the pane may report logical pixels;
+set `TMATH_DPR` (1-4) as for `tmath agent-viewer`. If nothing reports a
+pixel size, a 16 x 32 px cell is assumed.
+
 ## Per-agent notes
 
 All agents appear the same to the watcher (a pane + text). The differences are

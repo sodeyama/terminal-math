@@ -18,6 +18,7 @@
 
 use std::io::{self, Read as _, Write as _};
 
+use crate::tty_geometry;
 use base64::engine::general_purpose::STANDARD as BASE64;
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
@@ -38,8 +39,8 @@ pub const MAX_REQUEST_BYTES: usize = 1024 * 1024;
 pub const MAX_RESPONSE_BYTES: usize = 3_584 * 1024;
 /// Longest accepted item id.
 pub const MAX_ID_CHARS: usize = 64;
-/// Cell used when the request names none (geometry resolution, T-M-202,
-/// adds the terminal's own measurement before this fallback).
+/// Cell used when the request names none and no ancestor tty reports a
+/// pixel size (`tty_geometry::resolve_cell`).
 pub const FALLBACK_CELL: CellBox = CellBox {
     width_px: 16,
     height_px: 32,
@@ -195,7 +196,10 @@ fn respond(input: &[u8]) -> Result<Response, &'static str> {
                 "request",
             )
         }
-        None => (FALLBACK_CELL, "fallback"),
+        None => match tty_geometry::resolve_cell(&tty_geometry::SystemProbe) {
+            Some(cell) => (cell, "tty"),
+            None => (FALLBACK_CELL, "fallback"),
+        },
     };
     let color = match request.fg.as_deref() {
         Some(hex) => parse_hex_color(hex).ok_or("bad_request")?,
@@ -360,7 +364,10 @@ mod tests {
         assert_eq!(response["items"][0]["ok"], true);
         assert_eq!(response["items"][1]["ok"], false);
         assert_eq!(response["items"][1]["code"], "invalid_latex");
-        assert_eq!(response["geometry"]["source"], "fallback");
+        // Without a request cell the geometry comes from an ancestor tty
+        // when the test runs under a terminal, else from the fallback.
+        let source = response["geometry"]["source"].as_str().expect("source");
+        assert!(matches!(source, "tty" | "fallback"), "{source}");
     }
 
     #[test]

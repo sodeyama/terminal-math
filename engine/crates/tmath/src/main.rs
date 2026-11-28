@@ -36,6 +36,7 @@ mod native_watch;
 mod scroll_region;
 mod terminal_output;
 mod transcript_adapter;
+mod tty_geometry;
 mod viewer_viewport;
 
 fn main() {
