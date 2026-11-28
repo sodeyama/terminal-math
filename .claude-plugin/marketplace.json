@@ -1,0 +1,13 @@
+{
+  "name": "terminal-math",
+  "description": "Terminal Math: typeset LaTeX in Claude Code replies with the local tmath renderer",
+  "owner": {
+    "name": "sodeyama"
+  },
+  "plugins": [
+    {
+      "name": "tmath",
+      "source": "./integrations/claude-code"
+    }
+  ]
+}
