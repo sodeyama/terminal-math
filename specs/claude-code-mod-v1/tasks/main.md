@@ -2,7 +2,8 @@
 
 ## Status
 
-- Checklist state: **In progress** — T-M-101..T-M-103 complete (6c7a5d3);
+- Checklist state: **In progress** — T-M-101..T-M-103 complete (6c7a5d3),
+  T-M-201 (c571a03), T-M-202 (396271b);
   T-M-001 recorded (c79c33e) but its quiet-machine re-run is still open
 - Plan: `../plans/main.md`
 - Acceptance contract: `../tests/main.md`
@@ -41,9 +42,9 @@ land as separate docs commits, per AGENTS.md.
 
 ## Phase 2 — `mod-render` and geometry
 
-- [ ] **T-M-201** `tmath mod-render` JSON protocol v1 with request and
+- [x] **T-M-201** `tmath mod-render` JSON protocol v1 with request and
   response limits. (AT-M-201, AT-M-202, AT-M-205)
-- [ ] **T-M-202** Parent-tty geometry resolver for macOS and Linux behind
+- [x] **T-M-202** Parent-tty geometry resolver for macOS and Linux behind
   an I/O abstraction; fake-tty tests. (AT-M-203, AT-M-204)
 - [ ] **T-M-203** Release bench gate for the speed targets. (AT-M-103)
 
