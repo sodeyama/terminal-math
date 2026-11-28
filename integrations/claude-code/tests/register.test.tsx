@@ -47,7 +47,7 @@ test('display math is drawn as images from one batched call', async ($, on) => {
   const ui = await $.ui.mount(reply('Roots:\n\n$$x = \\frac{-b}{2a}$$\n\nand\n\n\\[E = mc^2\\]\n'))
   const images = await ui.findAll({ type: 'Image' })
   expect(images).toHaveLength(2)
-  expect(images[0]?.props).toMatchObject({ columns: 12, rows: 3, alt: 'x = \\frac{-b}{2a}' })
+  expect(images[0]?.props).toMatchObject({ columns: 12, rows: 3, alt: 'x = (-b)/(2a)' })
   // One empty call measures the cell from the tty, then one batch renders.
   expect(calls).toHaveLength(2)
   expect(calls[0]).toMatchObject({ items: [] })

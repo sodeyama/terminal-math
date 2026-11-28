@@ -37,18 +37,16 @@ export const register: Register = (on, options) => {
   reset()
   const settings = settingsFrom(options)
   const inline = options.inline_unicode !== false
-  const display: Display = options.display === 'inline' || options.display === 'pane' ? options.display : 'both'
+  const display: Display = options.display === 'pane' || options.display === 'both' ? options.display : 'inline'
   const drawsInline = display !== 'pane'
   const drawsPane = display !== 'inline'
   const told = { isMissing: false }
 
   on('session.start', async ($, e, next) => {
     const started = await next(e)
-    if (drawsPane) {
-      await $.command
-        .register({ name: COMMAND, description: 'Show replies with typeset math in a pane' })
-        .catch(() => undefined)
-    }
+    await $.command
+      .register({ name: COMMAND, description: 'Show replies with typeset math in a pane' })
+      .catch(() => undefined)
     return started
   })
 
@@ -57,16 +55,17 @@ export const register: Register = (on, options) => {
     return { text: opened.isPlaced ? 'Math pane opened.' : 'The math pane waits for a wider terminal.' }
   })
 
-  // Keep each finished main-loop reply that holds math for the pane.
+  // Keep each finished main-loop reply that holds math for the pane (shown
+// on its own with display = pane or both, or on /tmath in any mode).
   on('turn.complete', async ($, e, next) => {
     const result = await next(e)
-    if (!drawsPane || e.agentId || e.reason !== 'answer') return result
+    if (e.agentId || e.reason !== 'answer') return result
     if (!split(result.text).some((piece) => piece.kind === 'math')) return result
     await update($, replies, (list) =>
       [{ id: e.turnId, text: result.text }, ...list.filter((reply) => reply.id !== e.turnId)].slice(0, PANE_REPLIES),
     )
     // Unasked, the surface seats it only on a wide terminal; /tmath opens it anywhere.
-    void $.ui.open({ id: PANE, title: 'Math', columns: PANE_COLUMNS })
+    if (drawsPane) void $.ui.open({ id: PANE, title: 'Math', columns: PANE_COLUMNS })
     return result
   })
 

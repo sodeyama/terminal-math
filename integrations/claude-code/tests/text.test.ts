@@ -19,4 +19,6 @@ test('inline math becomes Unicode and money stays money', () => {
   expect(inlineToUnicode('costs $5 and $10 today')).toBe('costs $5 and $10 today')
   expect(inlineToUnicode('keep `$x$` as code')).toBe('keep `$x$` as code')
   expect(texToUnicode('\\frac{a+b}{2} \\in \\mathbb{R}')).toBe('(a+b)/2 ∈ ℝ')
+  expect(texToUnicode('\\hat{H} \\lvert\\Psi\\rvert^2')).toBe('H\u0302 |Ψ|²')
+  expect(inlineToUnicode('the $\\hat{p} = -i\\hbar\\nabla$ term')).toBe('the p\u0302 = -iℏ∇ term')
 })

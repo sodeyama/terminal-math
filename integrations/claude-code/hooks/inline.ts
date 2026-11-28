@@ -23,7 +23,13 @@ const SYMBOLS: Record<string, string> = {
   leftrightarrow: '↔', Leftrightarrow: '⇔', mapsto: '↦', implies: '⟹', iff: '⟺',
   langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉',
   circ: '∘', star: '⋆', ast: '∗', perp: '⊥', parallel: '∥', angle: '∠', degree: '°',
+  lvert: '|', rvert: '|', vert: '|', mid: '|', lVert: '‖', rVert: '‖', Vert: '‖',
   quad: ' ', qquad: '  ', ',': ' ', ';': ' ', '!': '', ' ': ' ',
+}
+
+// Combining marks for accents over a single symbol.
+const ACCENTS: Record<string, string> = {
+  hat: '\u0302', bar: '\u0304', overline: '\u0304', tilde: '\u0303', vec: '\u20d7', dot: '\u0307', ddot: '\u0308',
 }
 
 const DOUBLE_STRUCK: Record<string, string> = { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ', P: 'ℙ', E: '𝔼' }
@@ -53,6 +59,8 @@ export function texToUnicode(tex: string): string {
   for (let pass = 0; pass < 3; pass++) {
     out = out
       .replace(/\\(?:mathbb|Bbb)\{(\w)\}/g, (w, c: string) => DOUBLE_STRUCK[c] ?? c)
+      .replace(/\\(hat|bar|overline|tilde|vec|dot|ddot)\{(\\?[A-Za-z]+)\}/g, (w, accent: string, base: string) =>
+        `${base.startsWith('\\') ? (SYMBOLS[base.slice(1)] ?? base.slice(1)) : base}${ACCENTS[accent] ?? ''}`)
       .replace(/\\(?:mathbf|mathrm|mathit|mathsf|text|textbf|operatorname|boldsymbol)\{([^{}]*)\}/g, '$1')
       .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, (w, a: string, b: string) => `${group(a)}/${group(b)}`)
       .replace(/\\sqrt\{([^{}]*)\}/g, (w, a: string) => `√${group(a)}`)
@@ -68,7 +76,9 @@ export function texToUnicode(tex: string): string {
 }
 
 function group(text: string): string {
-  return /^[\w.]+$/.test(text) ? text : `(${text})`
+  // A lone number or symbol needs no parentheses; anything longer does,
+  // so 1/(2a) never reads as (1/2)a.
+  return /^(\d+(\.\d+)?|[A-Za-z]|[^\x00-\x7f])$/.test(text) ? text : `(${text})`
 }
 
 function script(text: string, table: Record<string, string>, mark: string): string {

@@ -21,13 +21,13 @@
     "display": {
       "type": "string",
       "title": "Where math is drawn",
-      "description": "inline: in the transcript; pane: in a math pane beside it (/tmath opens it); both: in both",
+      "description": "inline: typeset in the transcript; pane: in a math pane beside it; both: both. /tmath opens the pane in any mode",
       "options": [
-        "both",
         "inline",
-        "pane"
+        "pane",
+        "both"
       ],
-      "default": "both"
+      "default": "inline"
     },
     "tmath_path": {
       "type": "string",

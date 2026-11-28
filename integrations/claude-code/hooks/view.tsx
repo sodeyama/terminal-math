@@ -4,7 +4,7 @@
 import type { EngineInterface, RenderInput, RenderNode } from 'claude-code'
 
 import type { Outcome } from './client'
-import { inlineToUnicode } from './inline'
+import { inlineToUnicode, texToUnicode } from './inline'
 import type { Piece } from './segment'
 
 // Claude Code's `Image` takes at most 2 MiB of source per drawing.
@@ -13,7 +13,8 @@ export const DRAWING_IMAGE_BYTES = 2 * 1024 * 1024
 export type Budget = { bytes: number }
 
 /**
- * Prose as Markdown and each formula as a centered Image (its TeX as alt),
+ * Prose as Markdown and each formula as a centered Image (a Unicode
+ * rendering as alt, which terminals without images show instead),
  * or the formula's source when it could not be drawn or the drawing's image
  * budget is spent. `prefix` keeps keys unique across several bodies.
  */
@@ -47,7 +48,7 @@ export function interleave(
           source={{ png: outcome.png }}
           columns={outcome.columns}
           rows={outcome.rows}
-          alt={piece.tex.replace(/\s+/g, ' ')}
+          alt={texToUnicode(piece.tex).replace(/\s+/g, ' ').trim()}
         />
       </Box>,
     )
