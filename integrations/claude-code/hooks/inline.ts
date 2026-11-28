@@ -44,7 +44,9 @@ const SUBSCRIPT: Record<string, string> = {
   k: 'ₖ', n: 'ₙ', t: 'ₜ', x: 'ₓ',
 }
 
-const INLINE = /(`[^`\n]+`)|\$(?!\$)(?=\S)((?:\\.|[^$\n\\])+?)(?<=\S)\$(?!\d)/g
+// Code spans and display math (`$$…$$`, or an unclosed `$$…` while a reply
+// streams) are matched first so their dollars are never read as inline math.
+const INLINE = /(`[^`\n]+`|\$\$[\s\S]*?(?:\$\$|$))|\$(?!\$)(?=\S)((?:\\.|[^$\n\\])+?)(?<=\S)\$(?!\d)/g
 
 /** Replaces inline `$…$` math in Markdown prose with Unicode text. */
 export function inlineToUnicode(markdown: string): string {
