@@ -2,7 +2,8 @@
 
 ## Status
 
-- Checklist state: **Not started**
+- Checklist state: **In progress** — T-M-101..T-M-103 complete (6c7a5d3);
+  T-M-001 recorded (c79c33e) but its quiet-machine re-run is still open
 - Plan: `../plans/main.md`
 - Acceptance contract: `../tests/main.md`
 
@@ -11,7 +12,8 @@ land as separate docs commits, per AGENTS.md.
 
 ## Phase 0 — Spikes and baseline evidence
 
-- [ ] **T-M-001** Record the prior-art survey (method, versions, the
+- [ ] **T-M-001** (survey recorded in c79c33e at load average 6.5-12.9;
+  re-run on a quiet machine still open) Record the prior-art survey (method, versions, the
   baseline table, quiet-machine re-run with 3 repetitions) in
   `docs/evidence/claude-code-mod-survey.md`; add the 24-formula corpus as
   `tests/fixtures/math-corpus-24.json`.
@@ -27,12 +29,12 @@ land as separate docs commits, per AGENTS.md.
 
 ## Phase 1 — Engine math fast path
 
-- [ ] **T-M-101** Math fast path: RaTeX SVG → resvg raster at a requested
+- [x] **T-M-101** Math fast path: RaTeX SVG → resvg raster at a requested
   pixel box, outside `render_guard`; promote `resvg`/`tiny-skia` to direct
   dependencies with a license note. (AT-M-101, AT-M-105)
-- [ ] **T-M-102** Per-item limits and stable error codes on the fast path.
+- [x] **T-M-102** Per-item limits and stable error codes on the fast path.
   (AT-M-104)
-- [ ] **T-M-103** Worker pool (`min(cores, 8)`) for a batch of items;
+- [x] **T-M-103** Worker pool (`min(cores, 8)`) for a batch of items;
   determinism tests across worker counts. (AT-M-102)
 - [ ] **T-M-104** Glyph parity and snapshot tests against the Typst path.
   (AT-M-106)
