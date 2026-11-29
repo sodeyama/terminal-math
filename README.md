@@ -13,7 +13,17 @@ It has two faces:
 - **Claude Code mod**: typesets the math in Claude's replies inside Claude Code, through the
   `tmath mod-render` command.
 
-<!-- demo gifs: claude-code-mod-en.gif, claude-code-mod-ja.gif -->
+![The Claude Code mod: prose and typeset display math interleaved in a reply](docs/media/claude-code-mod-en.gif)
+
+<details>
+<summary>The same mod with a Japanese reply</summary>
+
+![The Claude Code mod with a Japanese reply about the Schrödinger equation](docs/media/claude-code-mod-ja.gif)
+
+</details>
+
+*Claude Code in Ghostty with only this mod loaded and no user settings. Recorded with
+`scripts/record-claude-mod-gif.sh`.*
 
 Current release: **v0.3.0**
 ([release notes](https://github.com/sodeyama/terminal-math/releases/tag/v0.3.0)). Verified on
