@@ -1,6 +1,6 @@
 {
   "name": "tmath",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Typeset the display math in Claude's replies as images with the local tmath renderer",
   "author": {
     "name": "sodeyama",
