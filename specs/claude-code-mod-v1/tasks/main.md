@@ -81,12 +81,12 @@ land as separate docs commits, per AGENTS.md.
 
 ## Phase 6 — Product refocus (D5)
 
-- [ ] **T-M-601** Remove the agent commands and modules from the CLI and
+- [x] **T-M-601** Remove the agent commands and modules from the CLI and
   `tmath-core` (watcher, viewer, allowlist, transcript adapter, agent
   codec, IPC). (AT-M-601)
-- [ ] **T-M-602** Remove the shell integration, the coding-agent skill,
+- [x] **T-M-602** Remove the shell integration, the coding-agent skill,
   agent smokes and demos, the scroll lab, and the native-engine experiment;
   slim `install.sh`, `package.json`, and CI. (AT-M-602, AT-M-603)
-- [ ] **T-M-603** Remove superseded specs and evidence; rewrite README,
+- [x] **T-M-603** Remove superseded specs and evidence; rewrite README,
   docs, and AGENTS.md sources of truth for the two faces. (AT-M-602)
 - [ ] **T-M-604** Linux verification on evo. (AT-M-605)
