@@ -2,7 +2,7 @@
 
 ## Status
 
-- Current release: **0.3.0** (native-only renderer; Node/Chromium path removed in T3-502)
+- Current release: **0.4.0** (the terminal commands and the Claude Code mod; native-only renderer)
 - Last updated: November 29, 2026 (product refocus D5: the agent watcher and viewer were
   removed; the Claude Code mod was added)
 - Renderer and terminal commands: `specs/terminal-math-v3/plans/main.md` and
