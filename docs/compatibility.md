@@ -33,11 +33,12 @@ formulas fall back to a Unicode rendering. See [Claude Code mod](claude-code-mod
 
 ## Linux
 
-GitHub Actions runs a **Linux x86_64** job that builds the release binary, passes the 60 MiB
-footprint gate, and completes a pipe render smoke (`scripts/smoke-render-pipe.sh`); see
-[Linux build smoke evidence](evidence/2026-08-06-v3-linux-build-smoke.md). Runtime verification
-on a real Kitty-graphics terminal and of the Claude Code mod is in progress on a maintainer
-Linux x86_64 host. Until that evidence is recorded, Linux is build-verified, not supported.
+On a maintainer **Linux x86_64** host, the workspace builds and its tests, lints, and security
+gate pass; `tmath mod-render` renders the formula corpus and reads the cell size from the parent
+terminal; and the Claude Code mod's validation and tests pass. See
+[Linux build smoke evidence](evidence/2026-08-06-v3-linux-build-smoke.md) and
+[Claude Code mod on Linux](evidence/2026-11-29-claude-code-mod-linux.md). Drawing in a real
+Kitty-graphics terminal on Linux is not yet recorded, so Linux is build-verified, not supported.
 
 ## Windows
 

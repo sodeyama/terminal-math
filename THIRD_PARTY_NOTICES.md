@@ -77,7 +77,7 @@ same change.
 
 | Component | Purpose | License |
 | --- | --- | --- |
-| Node.js (optional) | runs `scripts/security-check.mjs` in CI | Node.js license |
+| Node.js (optional) | runs `scripts/security-check.mjs` (`npm run security:check`) | Node.js license |
 
 Running `tmath` after `scripts/install.sh` does not require Node.js.
 
