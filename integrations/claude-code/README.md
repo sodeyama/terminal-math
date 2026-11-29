@@ -9,15 +9,18 @@ text. `/tmath` opens a math pane beside the transcript.
 - The `tmath` binary on `PATH` (or set `tmath_path`), with the `mod-render` command. Install it
   from <https://github.com/sodeyama/terminal-math>.
 - A terminal where Claude Code draws images: kitty 0.28+, Ghostty, or iTerm2 3.5+. Inside tmux,
-  set `allow-passthrough on` and `focus-events on`. Elsewhere, formulas fall back to Unicode
+  set `allow-passthrough on` and `focus-events on`. Elsewhere, formulas are shown as Unicode
   text.
 - macOS or Linux.
 
 ## Install
 
-```text
-/plugin install tmath --marketplace sodeyama/terminal-math
+```sh
+claude plugin install tmath --marketplace sodeyama/terminal-math
 ```
+
+Inside Claude Code: `/plugin install tmath --marketplace sodeyama/terminal-math`. Start a new
+session afterwards. Full steps: [install guide](https://github.com/sodeyama/terminal-math/blob/main/docs/claude-code-mod.md#install).
 
 ## Settings
 

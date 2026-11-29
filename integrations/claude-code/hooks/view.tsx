@@ -18,9 +18,11 @@ const DISPLAY_INDENT = 2
 
 /**
  * Prose as Markdown and each formula as an indented Image (a Unicode
- * rendering as alt, which terminals without images show instead),
- * or the formula's source when it could not be drawn or the drawing's image
- * budget is spent. `prefix` keeps keys unique across several bodies.
+ * rendering as alt, which terminals without images show instead). A formula
+ * that was not drawn (no binary, an error, a timeout, or the drawing's image
+ * budget is spent) is shown as its Unicode rendering when `inline` is on,
+ * else as its source; one tmath rejected as invalid LaTeX keeps its source.
+ * `prefix` keeps keys unique across several bodies.
  */
 export function interleave(
   $: EngineInterface,
@@ -29,7 +31,7 @@ export function interleave(
   outcomes: readonly Outcome[],
   options: { inline: boolean; budget: Budget; prefix: string },
 ): RenderNode[] {
-  const { Box, Markdown, Image } = $.ui.resolve(e)
+  const { Box, Markdown, Image, Text } = $.ui.resolve(e)
   let mathIndex = 0
   const nodes: RenderNode[] = []
   pieces.forEach((piece, i) => {
@@ -41,7 +43,16 @@ export function interleave(
     }
     const outcome = outcomes[mathIndex++]
     if (!outcome || !('png' in outcome) || outcome.bytes > options.budget.bytes) {
-      nodes.push(<Markdown key={`p${key}`} text={piece.source} />)
+      const isInvalid = outcome !== undefined && 'code' in outcome && outcome.code === 'invalid_latex'
+      if (!options.inline || isInvalid) {
+        nodes.push(<Markdown key={`p${key}`} text={piece.source} />)
+        return
+      }
+      nodes.push(
+        <Box key={`b${key}`} flexDirection="row" paddingLeft={DISPLAY_INDENT} marginY={1}>
+          <Text key={`u${key}`}>{unicodeOf(piece.tex)}</Text>
+        </Box>,
+      )
       return
     }
     options.budget.bytes -= outcome.bytes
@@ -52,12 +63,16 @@ export function interleave(
           source={{ png: outcome.png }}
           columns={outcome.columns}
           rows={outcome.rows}
-          alt={texToUnicode(piece.tex).replace(/\s+/g, ' ').trim()}
+          alt={unicodeOf(piece.tex)}
         />
       </Box>,
     )
   })
   return nodes
+}
+
+function unicodeOf(tex: string): string {
+  return texToUnicode(tex).replace(/\s+/g, ' ').trim()
 }
 
 /** The display formulas of `pieces`, in order. */

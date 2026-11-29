@@ -75,8 +75,10 @@
 - **AT-M-404** Cache hits draw without a process call; the cache is
   in-memory, bounded, and keyed by (tex, display, geometry, fg, weight).
 - **AT-M-405** Fallbacks: a missing binary, an item error, a timeout, or
-  a terminal without image support shows the original TeX text (never a
-  blank); a missing binary shows one toast per session.
+  a terminal without image support shows the formula as Unicode text
+  (`inline_unicode` on, the default) or its TeX source (off), never a
+  blank; `invalid_latex` keeps the TeX source; a missing binary shows one
+  toast per session.
 - **AT-M-406** The validate report shows no `fs.write`, no `http.fetch`,
   and no process other than the configured `tmath` binary.
 - **AT-M-407** Inline `$…$` is shown as Unicode text.

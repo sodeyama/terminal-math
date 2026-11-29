@@ -86,7 +86,7 @@ export const register: Register = (on, options) => {
     const viewportColumns = e.viewport?.columns ?? 80
     const parsed = list.map((reply) => split(reply.text))
     const outcomes = await renderAll($, parsed.flatMap(formulasOf), settings, columns, viewportColumns)
-    tellIfMissing($, told, settings.binary)
+    tellIfMissing($, told, settings.binary, inline)
     const budget = { bytes: DRAWING_IMAGE_BYTES }
     let offset = 0
     return (
@@ -117,8 +117,10 @@ export const register: Register = (on, options) => {
     const viewportColumns = e.viewport?.columns ?? 80
     const columns = Math.max(10, viewportColumns - GUTTER_COLUMNS)
     const outcomes = await renderAll($, formulasOf(pieces), settings, columns, viewportColumns)
-    tellIfMissing($, told, settings.binary)
-    if (unavailable()) return next(e)
+    tellIfMissing($, told, settings.binary, inline)
+    // Without the binary there is nothing to draw; Unicode text still beats
+    // raw TeX unless the person turned it off.
+    if (unavailable() && !inline) return next(e)
 
     const { Box, Text } = $.ui.resolve(e)
     const body = interleave($, e, pieces, outcomes, { inline, budget: { bytes: DRAWING_IMAGE_BYTES }, prefix: '' })
@@ -136,10 +138,11 @@ export const register: Register = (on, options) => {
 }
 
 // Says once per session that the binary could not run.
-function tellIfMissing($: EngineInterface, told: { isMissing: boolean }, binary: string) {
+function tellIfMissing($: EngineInterface, told: { isMissing: boolean }, binary: string, inline: boolean) {
   if (!unavailable() || told.isMissing) return
   told.isMissing = true
-  $.ui.toast(`Terminal Math: '${binary} mod-render' is unavailable; math stays as TeX`)
+  const shown = inline ? 'math is shown as Unicode text' : 'math stays as TeX'
+  $.ui.toast(`Terminal Math: '${binary} mod-render' is unavailable; ${shown}`)
 }
 
 function settingsFrom(options: Record<string, unknown>): Settings {

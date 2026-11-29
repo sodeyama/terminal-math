@@ -91,19 +91,29 @@ test('a formula tmath refuses stays as its TeX source', async ($, on) => {
   await ui.unmount()
 })
 
-test('a missing binary leaves the reply as text and says so once', async ($, on) => {
+test('a missing binary shows Unicode text and says so once', async ($, on) => {
   const toasts: string[] = []
   on('ui.toast', (_$, e) => {
     toasts.push(String(e.text ?? ''))
     return { value: undefined }
   })
   on('process.run', () => ({ deny: 'spawn tmath ENOENT' }))
-  for (const text of ['$$x$$', '$$y$$']) {
+  for (const [text, shown] of [['$$x^2 \\le \\alpha$$', 'x² ≤ α'], ['$$\\frac{1}{2a}$$', '1/(2a)']] as const) {
     const ui = await $.ui.mount(reply(text))
     expect(await ui.find({ type: 'Image' })).toBeUndefined()
+    expect(await ui.find({ type: 'Text', text: shown })).toBeDefined()
     await ui.unmount()
   }
-  expect(toasts.filter((text) => text.includes('unavailable'))).toHaveLength(1)
+  expect(toasts.filter((text) => text.includes('unavailable') && text.includes('Unicode'))).toHaveLength(1)
+})
+
+test('a missing binary keeps TeX when Unicode text is turned off', { options: { inline_unicode: false } }, async ($, on) => {
+  on('ui.toast', () => ({ value: undefined }))
+  on('process.run', () => ({ deny: 'spawn tmath ENOENT' }))
+  const ui = await $.ui.mount(reply('$$x^2$$'))
+  expect(await ui.find({ type: 'Image' })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: 'x²' })).toBeUndefined()
+  await ui.unmount()
 })
 
 test('a cell reported in logical points is rendered at twice the pixels', async ($, on) => {
