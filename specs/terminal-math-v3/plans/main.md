@@ -1,5 +1,13 @@
 # Terminal Math V3 Plan — Native Realtime Renderer
 
+> **Scope note (2026-11-29):** decision D5 in
+> [`specs/claude-code-mod-v1/plans/main.md`](../../claude-code-mod-v1/plans/main.md)
+> removed the agent watcher and viewer scope of this plan (the transcript
+> adapter, the viewer pane, its visibility window, and the shell
+> integration). The native renderer, `tmath render`, and `tmath watch`
+> sections remain current. The V2 predecessor spec referenced below was
+> deleted and is available in git history.
+
 ## Status
 
 - Plan state: **Phase 0 complete — all three feasibility gates passed
