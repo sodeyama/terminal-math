@@ -29,17 +29,61 @@ Current release: **v0.3.0**
 ([release notes](https://github.com/sodeyama/terminal-math/releases/tag/v0.3.0)). Verified on
 macOS arm64 with Ghostty, inside and outside tmux. See [Compatibility](docs/compatibility.md).
 
+## Speed
+
+The mod renders all the display formulas of a message in one `tmath mod-render` call: RaTeX
+lays each formula out, resvg rasterizes it in parallel worker threads straight to a PNG sized
+to whole terminal cells, and nothing else runs (no TeX, no browser, no JavaScript engine).
+
+| 24-formula corpus ([fixture](tests/fixtures/math-corpus-24.json)) | macOS, Apple M4 | Linux x86_64 |
+|---|---|---|
+| All 24 formulas in one call, process start included | 11 ms | 8 ms |
+| One formula, process start included | 5 ms | 2 ms |
+| A formula already drawn in this session | no process call (in-memory cache) | same |
+
+Against the other public Claude Code math mods, on the same machine and corpus
+([survey, 2026-11-29](docs/evidence/claude-code-mod-survey.md)):
+
+| Mod | How it renders | All 24 formulas |
+|---|---|---|
+| **tmath** | RaTeX → resvg, in-process, parallel | **11 ms** |
+| natsukium/claude-code-figures-plugin | MathJax → `resvg` CLI per formula | 55 ms |
+| samox73/claude-code-latex | MathJax, own rasterizer | ~144 ms |
+| viraj-s15/latex-inline | MathJax + resvg-js in a Node child | 348 ms |
+| Four `latex` + `dvipng` mods | TeX per formula | 0.4–1.7 s |
+| ajr-khll/latex-claude-code | MathJax + resvg-js, font scan per call | ~7 s |
+
+The machine was busy during the survey (load average 5–13), so differences under 2x are noise;
+the order of magnitude is not. tmath's numbers include starting the process; the others' are
+their render code alone. tmath also reads the terminal's real cell size on macOS and Linux,
+so its images are drawn at 1:1; most of the others guess the size and the terminal rescales
+their images.
+
 ## Install
+
+Two parts: the `tmath` binary, then (for Claude Code) the mod. Step-by-step instructions,
+including tmux settings and checks: [Claude Code mod › Install](docs/claude-code-mod.md#install).
+
+**1. The `tmath` binary** (macOS arm64 or Linux x86_64; needs a Rust toolchain from
+<https://rustup.rs>, no TeX or Node):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/sodeyama/terminal-math/main/scripts/install.sh | bash
-# from a checkout: bash scripts/install.sh
+tmath diagnose
 ```
 
-The installer needs a Rust toolchain. It builds the release binary, installs it under
-`~/.local/share/tmath`, and writes a `tmath` launcher into a user bin directory
-(`~/.local/bin` by default). It never edits shell rc files or `PATH`. Run `tmath diagnose` to
-check the result. Details: [Getting started](docs/getting-started.md).
+The installer builds the release binary, installs it under `~/.local/share/tmath`, and writes a
+`tmath` launcher into `~/.local/bin`. It never edits shell rc files or `PATH`. Details:
+[Getting started](docs/getting-started.md).
+
+**2. The Claude Code mod:**
+
+```sh
+claude plugin install tmath --marketplace sodeyama/terminal-math
+```
+
+Then start a new Claude Code session. Inside tmux, also set `allow-passthrough on` and
+`focus-events on` (see the [mod guide](docs/claude-code-mod.md#3-let-images-through-tmux-only-if-you-use-tmux)).
 
 ## Terminal commands
 
@@ -61,14 +105,10 @@ settings (font size, CJK font, width cap) live in `~/.config/tmath/config.toml`;
 
 ## Claude Code mod
 
-```text
-/plugin install tmath --marketplace sodeyama/terminal-math
-```
-
-The mod needs the `tmath` binary (with `mod-render`) on `PATH`. Display math is drawn as images
-in the transcript; inline math is shown as Unicode text; `/tmath` opens a math pane beside the
-transcript. Images need a terminal where Claude Code draws Kitty graphics (kitty 0.28+, Ghostty,
-iTerm2 3.5+); elsewhere formulas fall back to Unicode. Settings, tmux notes, and requirements:
+Display math is drawn as images in the transcript, between the paragraphs; inline math is shown
+as Unicode text; `/tmath` opens a math pane beside the transcript. Images need a terminal where
+Claude Code draws Kitty graphics (kitty 0.28+, Ghostty, iTerm2 3.5+). Elsewhere, or without the
+`tmath` binary, formulas are shown as Unicode text. Settings, tmux notes, and requirements:
 [Claude Code mod](docs/claude-code-mod.md).
 
 ## What it renders
