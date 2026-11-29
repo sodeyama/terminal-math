@@ -23,6 +23,7 @@ const SYMBOLS: Record<string, string> = {
   leftrightarrow: '↔', Leftrightarrow: '⇔', mapsto: '↦', implies: '⟹', iff: '⟺',
   langle: '⟨', rangle: '⟩', lfloor: '⌊', rfloor: '⌋', lceil: '⌈', rceil: '⌉',
   circ: '∘', star: '⋆', ast: '∗', perp: '⊥', parallel: '∥', angle: '∠', degree: '°',
+  top: '⊤', intercal: '⊺', prime: '′', dagger: '†',
   lvert: '|', rvert: '|', vert: '|', mid: '|', lVert: '‖', rVert: '‖', Vert: '‖',
   quad: ' ', qquad: '  ', ',': ' ', ';': ' ', '!': '', ' ': ' ',
 }
@@ -35,18 +36,58 @@ const ACCENTS: Record<string, string> = {
 const DOUBLE_STRUCK: Record<string, string> = { R: 'ℝ', N: 'ℕ', Z: 'ℤ', Q: 'ℚ', C: 'ℂ', P: 'ℙ', E: '𝔼' }
 
 const SUPERSCRIPT: Record<string, string> = {
-  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸',
-  '9': '⁹', '+': '⁺', '-': '⁻', '=': '⁼', '(': '⁽', ')': '⁾', n: 'ⁿ', i: 'ⁱ', T: 'ᵀ',
+  ...pairs('0123456789+-=()', '⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾'),
+  ...pairs('abcdefghijklmnoprstuvwxyz', 'ᵃᵇᶜᵈᵉᶠᵍʰⁱʲᵏˡᵐⁿᵒᵖʳˢᵗᵘᵛʷˣʸᶻ'),
+  ...pairs('ABDEGHIJKLMNOPRTUVW', 'ᴬᴮᴰᴱᴳᴴᴵᴶᴷᴸᴹᴺᴼᴾᴿᵀᵁⱽᵂ'),
+  '⊤': 'ᵀ', '′': '′', '∗': '*', '*': '*',
 }
 const SUBSCRIPT: Record<string, string> = {
-  '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈',
-  '9': '₉', '+': '₊', '-': '₋', '=': '₌', '(': '₍', ')': '₎', a: 'ₐ', e: 'ₑ', i: 'ᵢ', j: 'ⱼ',
-  k: 'ₖ', n: 'ₙ', t: 'ₜ', x: 'ₓ',
+  ...pairs('0123456789+-=()', '₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎'),
+  ...pairs('aehijklmnoprstuvx', 'ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓ'),
+}
+
+function pairs(from: string, to: string): Record<string, string> {
+  const targets = [...to]
+  return Object.fromEntries([...from].map((c, i) => [c, targets[i] ?? c]))
+}
+
+// Bold letters for \mathbf (upright) and \boldsymbol / \bm (italic), so
+// vectors and matrices stay distinct from scalars in plain text.
+function bold(text: string, italic: boolean): string {
+  return [...text]
+    .map((c) => {
+      const code = c.codePointAt(0) ?? 0
+      if (c >= 'A' && c <= 'Z') return String.fromCodePoint((italic ? 0x1d468 : 0x1d400) + code - 65)
+      if (c >= 'a' && c <= 'z') return String.fromCodePoint((italic ? 0x1d482 : 0x1d41a) + code - 97)
+      if (c >= '0' && c <= '9') return String.fromCodePoint(0x1d7ce + code - 48)
+      return c
+    })
+    .join('')
+}
+
+// Commands taking one argument, and two, whose argument TeX lets you write
+// without braces when it is one token (`\boldsymbol a`, `\frac12`).
+const ONE_ARG = 'mathbb|Bbb|mathbf|mathrm|mathit|mathsf|mathcal|mathtt|text|textbf|textrm|operatorname|boldsymbol|bm|hat|bar|overline|tilde|vec|dot|ddot|sqrt'
+const TWO_ARG = 'frac|dfrac|tfrac|binom'
+
+// Wraps a bare one-token argument in braces: `\cmd x` → `\cmd{x}`.
+function braceBareArguments(tex: string): string {
+  const token = String.raw`([^\s{}\\^_&]|\\[A-Za-z]+)`
+  let out = tex.replace(new RegExp(String.raw`\\(${ONE_ARG})(?![A-Za-z])\s*` + token, 'g'), '\\$1{$2}')
+  for (let i = 0; i < 2; i++) {
+    out = out.replace(
+      new RegExp(String.raw`\\(${TWO_ARG})(?![A-Za-z])((?:\s*\{[^{}]*\})*)\s*` + token, 'g'),
+      (whole, name: string, done: string, arg: string) =>
+        (done.match(/\{/g) ?? []).length >= 2 ? whole : `\\${name}${done}{${arg}}`,
+    )
+  }
+  return out
 }
 
 // Code spans and display math (`$$…$$`, or an unclosed `$$…` while a reply
-// streams) are matched first so their dollars are never read as inline math.
-const INLINE = /(`[^`\n]+`|\$\$[\s\S]*?(?:\$\$|$))|\$(?!\$)(?=\S)((?:\\.|[^$\n\\])+?)(?<=\S)\$(?!\d)/g
+// streams) are matched first so their dollars are never read as inline math;
+// inline math never spans a backtick, so it cannot reach into a code span.
+const INLINE = /(`[^`\n]+`|\$\$[\s\S]*?(?:\$\$|$))|\$(?!\$)(?=\S)((?:\\.|[^$\n\\`])+?)(?<=\S)\$(?!\d)/g
 
 /** Replaces inline `$…$` math in Markdown prose with Unicode text. */
 export function inlineToUnicode(markdown: string): string {
@@ -63,8 +104,9 @@ const MATRIX_FENCES: Record<string, [string, string]> = {
 
 /** A best-effort one-line Unicode rendering of a TeX formula. */
 export function texToUnicode(tex: string): string {
-  // Known symbols first, so fractions and roots see one-character operands.
-  let out = tex.replace(/\\([A-Za-z]+)(?![A-Za-z])/g, (whole, name: string) => SYMBOLS[name] ?? whole)
+  // Brace bare arguments, then known symbols, so fractions and roots see
+  // one-character operands.
+  let out = braceBareArguments(tex).replace(/\\([A-Za-z]+)(?![A-Za-z])/g, (whole, name: string) => SYMBOLS[name] ?? whole)
   out = environments(out)
   for (let pass = 0; pass < 4; pass++) {
     out = out
@@ -73,7 +115,9 @@ export function texToUnicode(tex: string): string {
       .replace(/\\(?:mathbb|Bbb)\{(\w)\}/g, (w, c: string) => DOUBLE_STRUCK[c] ?? c)
       .replace(/\\(hat|bar|overline|tilde|vec|dot|ddot)\{([^{}]{1,2})\}/g, (w, accent: string, base: string) =>
         `${base}${ACCENTS[accent] ?? ''}`)
-      .replace(/\\(?:mathbf|mathrm|mathit|mathsf|mathcal|text|textbf|textrm|operatorname|boldsymbol)\{([^{}]*)\}/g, '$1')
+      .replace(/\\(?:mathbf|textbf)\{([^{}]*)\}/g, (w, a: string) => bold(a, false))
+      .replace(/\\(?:boldsymbol|bm)\{([^{}]*)\}/g, (w, a: string) => bold(a, true))
+      .replace(/\\(?:mathrm|mathit|mathsf|mathcal|mathtt|text|textrm|operatorname)\{([^{}]*)\}/g, '$1')
       .replace(/\\[dt]?frac\{([^{}]*)\}\{([^{}]*)\}/g, (w, a: string, b: string) => `${group(a)}/${group(b)}`)
       .replace(/\\sqrt\{([^{}]*)\}/g, (w, a: string) => `√${group(a)}`)
       .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, (w, a: string, b: string) => `C(${a}, ${b})`)
@@ -110,7 +154,10 @@ function environments(tex: string): string {
 
 // Superscript and subscript characters, and combining marks, belong to the
 // atom before them.
-const ATTACHED = /[\u0300-\u036f\u20d0-\u20ff⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻⁼⁽⁾ⁿⁱᵀ₀₁₂₃₄₅₆₇₈₉₊₋₌₍₎ₐₑᵢⱼₖₙₜₓ]/g
+const ATTACHED = new RegExp(
+  `[\\u0300-\\u036f\\u20d0-\\u20ff${[...new Set([...Object.values(SUPERSCRIPT), ...Object.values(SUBSCRIPT)])].filter((c) => !'*′'.includes(c)).join('')}]`,
+  'gu',
+)
 
 function group(text: string): string {
   // One atom (a number, or a symbol with its scripts) needs no parentheses;
@@ -123,5 +170,6 @@ function group(text: string): string {
 function script(text: string, table: Record<string, string>, mark: string): string {
   const chars = [...text]
   if (chars.every((c) => table[c])) return chars.map((c) => table[c]).join('')
-  return chars.length === 1 ? `${mark}${text}` : `${mark}(${text})`
+  if (chars.length === 1 || /^\(.*\)$/.test(text)) return `${mark}${text}`
+  return `${mark}(${text})`
 }
