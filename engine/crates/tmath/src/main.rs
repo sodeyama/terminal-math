@@ -83,7 +83,7 @@ fn help_text() -> String {
   --poll-ms <ms>        Fallback poll interval when native watching fails (default 250)\n\
          \n\
          ENVIRONMENT:\n  TMATH_TMUX_TRANSPORT=client-tty|passthrough\n\
-                              Select the tmux graphics route (default client-tty)\n\
+                              Select the tmux graphics route (default passthrough)\n\
          \n\
          With `-`, the document is read from stdin. When stdout is a terminal\n\
          with Kitty graphics support, the image is placed in the main buffer so\n\
