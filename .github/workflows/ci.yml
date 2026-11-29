@@ -17,7 +17,7 @@ concurrency:
 jobs:
   security-gates:
     name: Repository security gates
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 10
 
     steps:
@@ -34,7 +34,7 @@ jobs:
 
   rust-gates:
     name: Rust unit and integration gates
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
 
     steps:
@@ -96,7 +96,7 @@ jobs:
 
   installer-smokes:
     name: Installer smokes
-    runs-on: macos-14
+    runs-on: macos-15
     timeout-minutes: 30
 
     steps:
