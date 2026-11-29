@@ -101,7 +101,8 @@
   the observed behavior of the surveyed mods, before Phase 4 closes.
 - **AT-M-504** Resize and `/clear`: images re-fit to the new cell
   geometry after a resize, and nothing remains after `/clear`.
-- **AT-M-505** Linux x86_64 and aarch64 release builds pass CI; a Linux
+- **AT-M-505** Linux x86_64 and aarch64 release builds and smokes pass on a
+  Linux host; a Linux
   real-terminal run (Ghostty or kitty) draws the corpus reply.
 - **AT-M-506** kitty on macOS draws the corpus reply (P1 evidence).
 

@@ -71,7 +71,7 @@ land as separate docs commits, per AGENTS.md.
 
 ## Phase 5 — Linux and release evidence
 
-- [ ] **T-M-501** Linux x86_64 and aarch64 release builds and CI smoke;
+- [ ] **T-M-501** Linux x86_64 and aarch64 release builds and smokes on a Linux host;
   `install.sh` Linux path. (AT-M-505)
 - [ ] **T-M-502** Real-terminal evidence: macOS Ghostty in and out of
   tmux, scrolling, resize, `/clear`, kitty. (AT-M-501 .. AT-M-504,

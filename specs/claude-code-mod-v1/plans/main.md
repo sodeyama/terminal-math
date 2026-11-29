@@ -192,8 +192,8 @@ watcher.
 
 ### Phase 5 — Linux and release evidence
 
-- Release builds for Linux x86_64 and aarch64; `install.sh` Linux path; CI
-  smoke on ubuntu; real-terminal evidence on Linux (Ghostty or kitty) and
+- Release builds for Linux x86_64 and aarch64; `install.sh` Linux path; smokes
+  on the Linux host (no hosted CI since D6); real-terminal evidence on Linux (Ghostty or kitty) and
   macOS (Ghostty); docs (README, `docs/coding-agents.md`, security notes).
 
 ## Decisions (accepted 2026-11-29)
@@ -225,6 +225,11 @@ watcher.
   removed features. README and docs are rewritten for the two faces. D4 is
   superseded: with no shell integration there is nothing to pass through.
   Linux is verified on the maintainer's Linux host (evo).
+- **D6 No hosted CI (2026-11-29, maintainer's request).** The GitHub
+  Actions workflow is removed. The validation surface (`cargo test`,
+  `cargo clippy`, `npm run security:check`, the smokes, and `claude plugin
+  validate` / `test`) runs locally before merge, and Linux checks run on
+  the maintainer's Linux host.
 
 ## Risks
 
