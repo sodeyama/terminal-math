@@ -213,6 +213,19 @@ watcher.
   wrapper pass `claude` through; default stays `watcher` until the mod
   ships.
 
+- **D5 Product refocus (2026-11-29, maintainer's request).** The product is
+  now two things only: the terminal commands (`tmath render`, `tmath watch`,
+  `tmath diagnose`) and this Claude Code mod with its `tmath mod-render`
+  entry. Everything else is removed: `tmath agent`, `tmath agent-viewer`,
+  `tmath agent-enable` / `agent-disable` / `agent-allowed`, the tmux pane
+  scraper and transcript adapter, the agent IPC codec, the shell
+  integration (`scripts/shell/tmath-agent.sh`), the coding-agent skill, the
+  viewer scroll lab, the native-engine experiment, superseded specs
+  (`herdr-math-v1`, `terminal-math-v2`), and evidence that only documents
+  removed features. README and docs are rewritten for the two faces. D4 is
+  superseded: with no shell integration there is nothing to pass through.
+  Linux is verified on the maintainer's Linux host (evo).
+
 ## Risks
 
 - The mod API is early access and moves between Claude Code releases;

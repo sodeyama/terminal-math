@@ -66,8 +66,8 @@ land as separate docs commits, per AGENTS.md.
   inline math. (AT-M-402, AT-M-407)
 - [x] **T-M-403** Batching, in-flight guard, bounded memory cache.
   (AT-M-403, AT-M-404, AT-M-406)
-- [ ] **T-M-404** Shell wrapper `[agent] claude_code = "mod"`.
-  (AT-M-408)
+- [x] **T-M-404** ~~Shell wrapper `[agent] claude_code = "mod"`.~~
+  Superseded by D5: the shell integration is removed. (AT-M-408 void)
 
 ## Phase 5 — Linux and release evidence
 
@@ -78,3 +78,15 @@ land as separate docs commits, per AGENTS.md.
   AT-M-506)
 - [ ] **T-M-503** Docs: README, `docs/coding-agents.md`, security and
   privacy notes for the mod.
+
+## Phase 6 — Product refocus (D5)
+
+- [ ] **T-M-601** Remove the agent commands and modules from the CLI and
+  `tmath-core` (watcher, viewer, allowlist, transcript adapter, agent
+  codec, IPC). (AT-M-601)
+- [ ] **T-M-602** Remove the shell integration, the coding-agent skill,
+  agent smokes and demos, the scroll lab, and the native-engine experiment;
+  slim `install.sh`, `package.json`, and CI. (AT-M-602, AT-M-603)
+- [ ] **T-M-603** Remove superseded specs and evidence; rewrite README,
+  docs, and AGENTS.md sources of truth for the two faces. (AT-M-602)
+- [ ] **T-M-604** Linux verification on evo. (AT-M-605)

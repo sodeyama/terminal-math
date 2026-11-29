@@ -104,3 +104,21 @@
 - **AT-M-505** Linux x86_64 and aarch64 release builds pass CI; a Linux
   real-terminal run (Ghostty or kitty) draws the corpus reply.
 - **AT-M-506** kitty on macOS draws the corpus reply (P1 evidence).
+
+## Group 6 — Product refocus (D5)
+
+- **AT-M-601** `tmath agent`, `agent-viewer`, `agent-enable`,
+  `agent-disable`, and `agent-allowed` are unknown commands (exit 2 with
+  the usage hint); `tmath --help` lists only `render`, `watch`,
+  `diagnose`, and `mod-render`.
+- **AT-M-602** No source, script, workflow, or doc references the removed
+  commands, the shell integration, or the coding-agent skill, except
+  CHANGELOG history.
+- **AT-M-603** `scripts/install.sh` installs the binary and launcher only:
+  it edits no shell rc file and links no agent skill.
+- **AT-M-604** `cargo test --workspace`, `cargo clippy --workspace
+  --all-targets -- -D warnings`, `npm run security:check`, and the mod's
+  `claude plugin validate` / `claude plugin test` pass after the removal.
+- **AT-M-605** On the Linux host (evo, x86_64): the workspace builds and
+  its tests pass, `tmath mod-render` renders the corpus and measures the
+  cell from the parent tty, and the mod's tests pass.
