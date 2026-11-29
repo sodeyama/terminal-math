@@ -6,8 +6,8 @@ use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, TryRecvError};
 use std::time::{Duration, SystemTime};
 
+use crate::MAX_DOCUMENT_BYTES;
 use notify::{Event, RecommendedWatcher, RecursiveMode, Watcher as _};
-use tmath_core::ipc::IPC_MAX_REQUEST_BYTES;
 use tmath_core::terminal::{StdioTty, Terminal};
 use tmath_render::{
     CacheBudget, Limits, PlacementPlanner, RenderCache, RenderError, RenderOptions, Revision,
@@ -365,10 +365,10 @@ fn read_revision(path: &Path, limits: Limits) -> Result<Revision, ReadRevisionEr
     };
     let mut bytes = Vec::new();
     file.by_ref()
-        .take((IPC_MAX_REQUEST_BYTES + 1) as u64)
+        .take((MAX_DOCUMENT_BYTES + 1) as u64)
         .read_to_end(&mut bytes)
         .map_err(|_| ReadRevisionError::Render(read_error()))?;
-    if bytes.len() > IPC_MAX_REQUEST_BYTES {
+    if bytes.len() > MAX_DOCUMENT_BYTES {
         return Err(ReadRevisionError::Render(input_limit_error(bytes.len())));
     }
     let mut splitter = StreamSplitter::new(limits);
@@ -385,7 +385,7 @@ fn input_limit_error(actual: usize) -> RenderError {
             retryable: false,
             details: Some(SafeErrorDetails {
                 limit_kind: Some(SafeLimitKind::InputBytes),
-                limit: Some(IPC_MAX_REQUEST_BYTES as u64),
+                limit: Some(MAX_DOCUMENT_BYTES as u64),
                 actual: Some(actual as u64),
                 ..SafeErrorDetails::default()
             }),

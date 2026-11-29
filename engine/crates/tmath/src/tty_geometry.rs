@@ -75,8 +75,8 @@ fn cell_from(size: WindowSize, dpr: u32) -> Option<CellBox> {
 }
 
 /// Inside tmux the pane's pixel size can come back in logical points;
-/// `TMATH_DPR` (1-4) corrects it, with the same rule `tmath agent-viewer`
-/// uses: ignored outside tmux and outside its range.
+/// `TMATH_DPR` (1-4) corrects it. The value is ignored outside tmux and
+/// outside its range.
 fn device_pixel_ratio(probe: &dyn GeometryProbe) -> u32 {
     if probe.env("TMUX").is_none_or(|value| value.is_empty()) {
         return 1;
