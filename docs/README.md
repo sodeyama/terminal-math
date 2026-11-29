@@ -1,44 +1,41 @@
 # Documentation
 
-This directory separates product intent, target design, and historical evidence so that planned
-behavior is not confused with verified behavior.
+## User guides
 
-## Documents
+- [Getting started](getting-started.md): install, `tmath render`, `tmath watch`, tmux
+  graphics, diagnostics, and known limits.
+- [Configuration](configuration.md): the optional `config.toml` for the terminal commands.
+- [Claude Code mod](claude-code-mod.md): install, settings, and terminal requirements for the
+  mod.
+- [Compatibility](compatibility.md): verified and unverified platforms and terminals.
 
-- [Concept](concept.md) explains the user problem, product promise, scope, naming, compatibility
-  boundary, privacy model, and success criteria.
-- [Architecture](architecture.md) defines the target two-process design: the Rust terminal
-  frontend, the one-shot TypeScript render subprocess, the `tmath-render/1` IPC, placement,
-  input decoding, scroll, and the fail-closed error model.
-- [Getting started](getting-started.md) documents build, first use, diagnostics, and known
-  limits.
-- [Compatibility](compatibility.md) records the verified macOS, terminal, and platform scope.
-- [Experiment report](experiment-report.md) records what was tested and which prototype decisions
-  must change.
-- [Phase evidence](evidence/) records per-phase results for the terminal surface, render
-  transport, placement, input loop, CLI and composition, and hardening.
+## Design and evidence
 
-## Specification
+- [Architecture](architecture.md): the crates, the terminal commands, `tmath mod-render`, and
+  the mod.
+- [Evidence](evidence/): recorded measurements and runtime results. Evidence is a record, not
+  an API contract.
+
+## Specifications
 
 The implementation contract lives outside this directory:
 
-- [Acceptance tests](../specs/terminal-math-v2/tests/main.md)
-- [Implementation plan](../specs/terminal-math-v2/plans/main.md)
-- [Task list](../specs/terminal-math-v2/tasks/main.md)
-
-The superseded V1 Herdr plugin contract remains under
-[`../specs/herdr-math-v1/`](../specs/herdr-math-v1/) as historical reference.
+- [`specs/claude-code-mod-v1/`](../specs/claude-code-mod-v1/): the Claude Code mod and
+  `tmath mod-render`, including decision D5 (the product refocus).
+- [`specs/terminal-math-v3/`](../specs/terminal-math-v3/): the native renderer, `tmath render`,
+  and `tmath watch`.
+- [`specs/stream-open-tail-v1/`](../specs/stream-open-tail-v1/) and
+  [`specs/runtime-reliability-v1/`](../specs/runtime-reliability-v1/): streaming and install
+  reliability fixes.
 
 When these documents disagree, follow the precedence in [AGENTS.md](../AGENTS.md).
 
-## Evidence Labels
+## Evidence labels
 
-The documents use four labels:
-
-- **Verified**: observed in the recorded implementation run.
+- **Verified**: observed in a recorded run.
 - **Target**: required behavior for the public implementation.
-- **Planned**: work accepted into the V2 plan but not yet implemented.
+- **Planned**: accepted into a plan but not yet implemented.
 - **Open**: a decision or compatibility claim that still requires evidence.
 
-Do not convert a planned or open claim into a release statement without updating the acceptance
+Do not turn a planned or open claim into a release statement without updating the acceptance
 tests and attaching evidence.
