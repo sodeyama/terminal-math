@@ -89,6 +89,33 @@ function braceBareArguments(tex: string): string {
 // inline math never spans a backtick, so it cannot reach into a code span.
 const INLINE = /(`[^`\n]+`|\$\$[\s\S]*?(?:\$\$|$))|\$(?!\$)(?=\S)((?:\\.|[^$\n\\`])+?)(?<=\S)\$(?!\d)/g
 
+export type InlinePiece = { kind: 'text' | 'code'; text: string } | { kind: 'math'; tex: string }
+
+/**
+ * Splits Markdown prose into text, code spans (without their backticks), and
+ * inline `$…$` math, by the same rules as {@link inlineToUnicode}.
+ */
+export function splitInline(markdown: string): InlinePiece[] {
+  const pieces: InlinePiece[] = []
+  let last = 0
+  for (const match of markdown.matchAll(INLINE)) {
+    const [whole, code, tex] = match
+    const at = match.index ?? 0
+    if (at > last) pieces.push({ kind: 'text', text: markdown.slice(last, at) })
+    if (tex !== undefined) pieces.push({ kind: 'math', tex })
+    else if (code?.startsWith('`')) pieces.push({ kind: 'code', text: code.slice(1, -1) })
+    else pieces.push({ kind: 'text', text: whole })
+    last = at + whole.length
+  }
+  if (last < markdown.length) pieces.push({ kind: 'text', text: markdown.slice(last) })
+  return pieces
+}
+
+/** The inline `$…$` formulas of Markdown prose, in order. */
+export function inlineMathOf(markdown: string): string[] {
+  return splitInline(markdown).flatMap((piece) => (piece.kind === 'math' ? [piece.tex] : []))
+}
+
 /** Replaces inline `$…$` math in Markdown prose with Unicode text. */
 export function inlineToUnicode(markdown: string): string {
   return markdown.replace(INLINE, (whole, code: string | undefined, tex: string | undefined) =>

@@ -128,6 +128,13 @@ pub fn render_math_batch(
         .collect()
 }
 
+/// An inline (text-style) formula sits in one terminal row beside the prose:
+/// its em is the size of the terminal's text rather than a whole row, it is
+/// scaled down to one row when taller, and its baseline lands on the row's
+/// text baseline (this fraction of the row from the top).
+const INLINE_EM_RATIO: f64 = 0.95;
+const INLINE_BASELINE: f64 = 0.74;
+
 fn rasterize(
     item: &MathItem,
     options: &MathRasterOptions,
@@ -147,21 +154,20 @@ fn rasterize(
         a: 1.0,
     };
     // One SVG user unit is one device pixel at the unshrunk size.
-    let image = formula_svg(
-        &item.latex,
-        item.display,
-        options.em_px,
-        color,
-        limits,
-        deadline,
-    )?;
+    let em_px = if item.display {
+        options.em_px
+    } else {
+        options.em_px * INLINE_EM_RATIO
+    };
+    let image = formula_svg(&item.latex, item.display, em_px, color, limits, deadline)?;
     let ink_w = image.width_pt.max(1.0);
     let ink_h = (image.height_pt + image.depth_pt).max(1.0);
 
     let cell_w = f64::from(options.cell.width_px);
     let cell_h = f64::from(options.cell.height_px);
     let max_w = (f64::from(options.max_columns) * cell_w).min(f64::from(scaled.image_width_px));
-    let max_h = (f64::from(MAX_CELLS) * cell_h).min(f64::from(scaled.image_height_px));
+    let max_rows = if item.display { MAX_CELLS } else { 1 };
+    let max_h = (f64::from(max_rows) * cell_h).min(f64::from(scaled.image_height_px));
     let shrink = (max_w / ink_w).min(max_h / ink_h).min(1.0);
     let draw_w = ink_w * shrink;
     let draw_h = ink_h * shrink;
@@ -184,7 +190,14 @@ fn rasterize(
     let scale_y = (ink_h / f64::from(size.height())) * shrink;
     // Whole-pixel offsets keep fraction bars and rules on the pixel grid.
     let dx = ((f64::from(width_px) - draw_w) / 2.0).floor();
-    let dy = ((f64::from(height_px) - draw_h) / 2.0).floor();
+    let dy = if item.display {
+        ((f64::from(height_px) - draw_h) / 2.0).floor()
+    } else {
+        let baseline = f64::from(height_px) * INLINE_BASELINE;
+        (baseline - image.height_pt * shrink)
+            .clamp(0.0, (f64::from(height_px) - draw_h).max(0.0))
+            .floor()
+    };
     let mut pixmap =
         tiny_skia::Pixmap::new(width_px, height_px).ok_or_else(|| failed("pixmap allocation"))?;
     let transform = tiny_skia::Transform::from_row(
@@ -449,5 +462,53 @@ mod tests {
                 render_math_raster(&item("x"), &bad, &Limits::default()).expect_err("refused");
             assert_eq!(error.safe_record().code, ErrorCode::RendererInputLimit);
         }
+    }
+
+    #[test]
+    fn inline_items_fit_one_row_with_the_baseline_on_the_text_line() {
+        for latex in [
+            "x",
+            "\\boldsymbol w^{\\mathsf T}\\boldsymbol a_i",
+            "\\frac{1}{n_1-1}\\sum_i a_i",
+            "\\int_0^1 f(x)\\,dx",
+        ] {
+            let inline = MathItem {
+                latex: latex.to_owned(),
+                display: false,
+            };
+            let raster = render_math_raster(&inline, &options(), &Limits::default())
+                .unwrap_or_else(|error| panic!("{latex}: {error:?}"));
+            assert_eq!(raster.rows, 1, "{latex} spans one row");
+            assert_eq!(raster.height_px, 30, "{latex}");
+            assert_eq!(raster.width_px, raster.columns * 14, "{latex}");
+        }
+        // A plain letter keeps its ink above the row's text baseline.
+        let x = render_math_raster(
+            &MathItem {
+                latex: "x".to_owned(),
+                display: false,
+            },
+            &options(),
+            &Limits::default(),
+        )
+        .expect("x renders");
+        let decoded = png::Decoder::new(std::io::Cursor::new(&x.png));
+        let mut reader = decoded.read_info().expect("png header");
+        let mut buf = vec![0; reader.output_buffer_size().expect("buffer size")];
+        let info = reader.next_frame(&mut buf).expect("png frame");
+        let stride = info.line_size;
+        let ink_rows: Vec<usize> = (0..info.height as usize)
+            .filter(|row| {
+                buf[row * stride..(row + 1) * stride]
+                    .chunks(4)
+                    .any(|px| px[3] > 128)
+            })
+            .collect();
+        let bottom = *ink_rows.last().expect("x has ink");
+        let baseline = (30.0 * INLINE_BASELINE) as usize;
+        assert!(
+            bottom.abs_diff(baseline) <= 2,
+            "x sits on the baseline: ink bottom {bottom}, baseline {baseline}"
+        );
     }
 }

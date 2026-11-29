@@ -10,6 +10,9 @@
 //!    "cell": { "w": 14, "h": 30 }, "fg": "#e6edf3", "max_columns": 80,
 //!    "em_scale": 1.0, "weight": 1.0, "workers": 8 }`
 //! Only `v` and `items` are required.
+//! An item with `"display": false` is inline math: text style at the
+//! terminal's text size, fitted to one row, its baseline on the row's text
+//! baseline, so it can sit between words.
 //!
 //! Response: `{ "v": 1, "geometry": { "cell_w", "cell_h", "source" },
 //!   "items": [{ "id", "ok": true, "png", "columns", "rows", "width_px",

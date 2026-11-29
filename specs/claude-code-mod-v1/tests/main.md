@@ -88,6 +88,12 @@
   at any width (taking the command over from the tmath skill where it is
   installed); subagent turns and replies without display math are not
   added.
+- **AT-M-410** With `inline_images` on, a block holding inline math is laid
+  out as wrapping words with each inline formula as a one-row image sized
+  to the text and placed on the text baseline; `mod-render` items with
+  `display: false` are always exactly one row; blocks without inline math,
+  tables, and code blocks stay Markdown; with the setting off the reply is
+  unchanged.
 - **AT-M-408** With `[agent] claude_code = "mod"`, the shell wrapper runs
   `claude` untouched and starts no watcher; other agents are unaffected.
 

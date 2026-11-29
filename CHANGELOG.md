@@ -7,6 +7,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Claude Code mod `inline_images` setting (experimental): inline `$...$` math drawn as one-row
+  images between the words. `tmath mod-render` sizes `display: false` items for a line of
+  prose (text size, one row, on the text baseline).
+
+### Fixed
+
+- The mod's Unicode fallback reads bare TeX arguments (`\boldsymbol a`, `\mathsf T`,
+  `\frac1{n}`), shows bold vectors as bold letters, and no longer reaches into code spans.
+
 ## [0.4.0] - 2026-11-29
 
 The product is refocused on two faces (decision D5 in `specs/claude-code-mod-v1`): the
