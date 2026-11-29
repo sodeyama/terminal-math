@@ -8,7 +8,6 @@
 pub mod input;
 pub mod kitty;
 pub mod mouse;
-pub mod native;
 pub mod placement;
 pub mod scroll;
 pub mod scroll_driver;
