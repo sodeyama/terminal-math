@@ -63,7 +63,7 @@ pub(crate) fn run(
     let config = crate::config::config_path()
         .map(|path| crate::config::load(&path))
         .unwrap_or_default();
-    // Unlike `native_watch.rs`/the agent-viewer, this path's stderr is a
+    // Unlike `native_watch.rs`, this path's stderr is a
     // dedicated single-JSON-record error channel (see
     // `stream_error_is_safe_json_without_input`'s contract test) — no
     // human-readable log lines belong here, so the resolved font-size
