@@ -6,6 +6,8 @@ import type { EngineInterface } from 'claude-code'
 
 export type Picture = { png: string; columns: number; rows: number; bytes: number }
 export type Outcome = Picture | { code: string }
+/** One formula to draw: display math, or inline math fitted to one row. */
+export type Formula = { tex: string; display: boolean }
 
 export type Settings = {
   binary: string
@@ -50,24 +52,25 @@ export function reset(): void {
  */
 export async function renderAll(
   $: EngineInterface,
-  texs: readonly string[],
+  formulas: readonly Formula[],
   settings: Settings,
   columns: number,
   viewportColumns: number,
 ): Promise<Outcome[]> {
-  if (isUnavailable) return texs.map(() => ({ code: 'unavailable' }))
+  if (isUnavailable) return formulas.map(() => ({ code: 'unavailable' }))
   const measuredCell = settings.cell ?? (await measure($, settings, viewportColumns))
-  if (!measuredCell) return texs.map(() => ({ code: isUnavailable ? 'unavailable' : 'bad_response' }))
+  if (!measuredCell) return formulas.map(() => ({ code: isUnavailable ? 'unavailable' : 'bad_response' }))
   const cell = oversampled(measuredCell)
-  const keyOf = (tex: string) =>
-    JSON.stringify([tex, cell.w, cell.h, settings.color, settings.scale, settings.weight, columns])
+  const keyOf = (formula: Formula) =>
+    JSON.stringify([formula.tex, formula.display, cell.w, cell.h, settings.color, settings.scale, settings.weight, columns])
 
-  const missing = [...new Set(texs)].filter((tex) => !cache.has(keyOf(tex)) && !inflight.has(keyOf(tex)))
+  const unique = new Map(formulas.map((formula) => [keyOf(formula), formula]))
+  const missing = [...unique.values()].filter((formula) => !cache.has(keyOf(formula)) && !inflight.has(keyOf(formula)))
   for (let start = 0; start < missing.length; start += MAX_ITEMS) {
     const chunk = missing.slice(start, start + MAX_ITEMS)
     const batch = callTmath($, chunk, settings, cell, columns).then((result) => result.outcomes)
-    chunk.forEach((tex, i) => {
-      const key = keyOf(tex)
+    chunk.forEach((formula, i) => {
+      const key = keyOf(formula)
       const one = batch.then((outcomes) => outcomes[i] ?? { code: 'bad_response' })
       inflight.set(key, one)
       void one.then((outcome) => {
@@ -77,8 +80,8 @@ export async function renderAll(
     })
   }
   return Promise.all(
-    texs.map((tex) => {
-      const key = keyOf(tex)
+    formulas.map((formula) => {
+      const key = keyOf(formula)
       return cache.get(key) ?? inflight.get(key) ?? Promise.resolve({ code: 'bad_response' })
     }),
   )
@@ -116,14 +119,14 @@ async function measure($: EngineInterface, settings: Settings, viewportColumns: 
 
 async function callTmath(
   $: EngineInterface,
-  texs: readonly string[],
+  formulas: readonly Formula[],
   settings: Settings,
   cell: Cell | undefined,
   columns: number,
 ): Promise<{ outcomes: Outcome[]; cell?: Cell }> {
   const request = {
     v: 1,
-    items: texs.map((tex, i) => ({ id: String(i), tex })),
+    items: formulas.map((formula, i) => ({ id: String(i), tex: formula.tex, display: formula.display })),
     ...(cell ? { cell } : {}),
     fg: settings.color,
     max_columns: Math.max(1, Math.min(255, columns)),
@@ -140,22 +143,22 @@ async function callTmath(
   } catch {
     // The binary is missing or did not finish: stop asking this session.
     isUnavailable = true
-    return { outcomes: texs.map(() => ({ code: 'unavailable' })) }
+    return { outcomes: formulas.map(() => ({ code: 'unavailable' })) }
   }
   type Item = { id: string; ok: boolean; png?: string; columns?: number; rows?: number; code?: string }
   let response: { v?: number; error?: string; geometry?: { cell_w: number; cell_h: number }; items?: Item[] }
   try {
     response = JSON.parse(stdout)
   } catch {
-    return { outcomes: texs.map(() => ({ code: 'bad_response' })) }
+    return { outcomes: formulas.map(() => ({ code: 'bad_response' })) }
   }
   if (response.error || !Array.isArray(response.items)) {
-    return { outcomes: texs.map(() => ({ code: response.error ?? 'bad_response' })) }
+    return { outcomes: formulas.map(() => ({ code: response.error ?? 'bad_response' })) }
   }
   const geometry = response.geometry
   const measuredCell = geometry ? { w: geometry.cell_w, h: geometry.cell_h } : undefined
   const byId = new Map(response.items.map((item) => [item.id, item]))
-  const outcomes = texs.map((_, i): Outcome => {
+  const outcomes = formulas.map((_, i): Outcome => {
     const item = byId.get(String(i))
     if (!item) return { code: 'bad_response' }
     if (!item.ok || !item.png || !item.columns || !item.rows) return { code: item.code ?? 'bad_response' }

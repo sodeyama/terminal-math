@@ -124,3 +124,29 @@ test('a cell reported in logical points is rendered at twice the pixels', async 
   expect(calls[1]?.cell).toEqual({ w: 14, h: 30 })
   await ui.unmount()
 })
+
+test('with inline_images, inline math is drawn as images between the words', { options: { inline_images: true } }, async ($, on) => {
+  const calls: Request[] = []
+  fakeTmath(on, calls)
+  const ui = await $.ui.mount(reply('The deviation $\\boldsymbol a_i$ and **bold** with `code`.\n\n$$y = 2$$\n\nNo math here.'))
+  const images = await ui.findAll({ type: 'Image' })
+  // One inline picture in the paragraph, one display picture.
+  expect(images).toHaveLength(2)
+  expect(calls[1]?.items.map((item) => [item.tex, (item as { display?: boolean }).display])).toEqual([
+    ['y = 2', true],
+    ['\\boldsymbol a_i', false],
+  ])
+  expect(await ui.find({ type: 'Text', text: 'bold' })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: 'code' })).toBeDefined()
+  expect(await ui.find({ type: 'Markdown', text: 'No math here.' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('without inline_images, inline math stays Unicode text in the Markdown', async ($, on) => {
+  const calls: Request[] = []
+  fakeTmath(on, calls)
+  const ui = await $.ui.mount(reply('The deviation $\\boldsymbol a_i$ is small.'))
+  expect(await ui.find({ type: 'Image' })).toBeUndefined()
+  expect(calls).toHaveLength(0)
+  await ui.unmount()
+})

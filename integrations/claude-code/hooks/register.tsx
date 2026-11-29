@@ -12,7 +12,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { PaneReply } from '../types'
 import { renderAll, reset, unavailable, type Settings } from './client'
-import { inlineToUnicode } from './inline'
+import { inlineMathOf, inlineToUnicode } from './inline'
 import { split } from './segment'
 import { DRAWING_IMAGE_BYTES, formulasOf, interleave } from './view'
 
@@ -43,6 +43,7 @@ export const register: Register = (on, options) => {
   reset()
   const settings = settingsFrom(options)
   const inline = options.inline_unicode !== false
+  const inlineImages = options.inline_images === true
   const display: Display = options.display === 'pane' || options.display === 'both' ? options.display : 'inline'
   const drawsInline = display !== 'pane'
   const drawsPane = display !== 'inline'
@@ -85,18 +86,18 @@ export const register: Register = (on, options) => {
     const columns = Math.max(10, e.props.bodyColumns - 2)
     const viewportColumns = e.viewport?.columns ?? 80
     const parsed = list.map((reply) => split(reply.text))
-    const outcomes = await renderAll($, parsed.flatMap(formulasOf), settings, columns, viewportColumns)
+    const outcomes = await renderAll($, parsed.flatMap((pieces) => formulasOf(pieces, inlineImages)), settings, columns, viewportColumns)
     tellIfMissing($, told, settings.binary, inline)
     const budget = { bytes: DRAWING_IMAGE_BYTES }
     let offset = 0
     return (
       <Box flexDirection="column">
         {parsed.map((pieces, r) => {
-          const own = outcomes.slice(offset, (offset += formulasOf(pieces).length))
+          const own = outcomes.slice(offset, (offset += formulasOf(pieces, inlineImages).length))
           return (
             <Box key={`r${r}`} flexDirection="column" marginBottom={1}>
               <Text dimColor>{r === 0 ? '── latest reply ──' : `── ${r} earlier ──`}</Text>
-              {interleave($, e, pieces, own, { inline, budget, prefix: `r${r}-` })}
+              {interleave($, e, pieces, own, { inline, inlineImages, budget, prefix: `r${r}-` })}
             </Box>
           )
         })}
@@ -109,21 +110,22 @@ export const register: Register = (on, options) => {
     const text = e.props.text
     const pieces = split(text)
     const hasMath = pieces.some((piece) => piece.kind === 'math')
-    if (!hasMath || !drawsInline) {
+    const hasInlineMath = inlineImages && inlineMathOf(text).length > 0
+    if ((!hasMath && !hasInlineMath) || !drawsInline) {
       if (!inline || !text.includes('$') || hasMath) return next(e)
       return next({ ...e, props: { ...e.props, text: inlineToUnicode(text) } })
     }
 
     const viewportColumns = e.viewport?.columns ?? 80
     const columns = Math.max(10, viewportColumns - GUTTER_COLUMNS)
-    const outcomes = await renderAll($, formulasOf(pieces), settings, columns, viewportColumns)
+    const outcomes = await renderAll($, formulasOf(pieces, inlineImages), settings, columns, viewportColumns)
     tellIfMissing($, told, settings.binary, inline)
     // Without the binary there is nothing to draw; Unicode text still beats
     // raw TeX unless the person turned it off.
     if (unavailable() && !inline) return next(e)
 
     const { Box, Text } = $.ui.resolve(e)
-    const body = interleave($, e, pieces, outcomes, { inline, budget: { bytes: DRAWING_IMAGE_BYTES }, prefix: '' })
+    const body = interleave($, e, pieces, outcomes, { inline, inlineImages, budget: { bytes: DRAWING_IMAGE_BYTES }, prefix: '' })
     // A tree drawn here replaces the engine's reply row, which opens with a
     // blank line and a "● " gutter on a reply's first block.
     return (

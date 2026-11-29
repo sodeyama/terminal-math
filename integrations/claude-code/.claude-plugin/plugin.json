@@ -1,6 +1,6 @@
 {
   "name": "tmath",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Typeset the display math in Claude's replies as images with the local tmath renderer",
   "author": {
     "name": "sodeyama",
@@ -78,6 +78,12 @@
       "title": "Inline math as Unicode",
       "description": "Show inline $...$ math as Unicode text",
       "default": true
+    },
+    "inline_images": {
+      "type": "boolean",
+      "title": "Inline math as images",
+      "description": "Draw inline $...$ math as one-row images between the words (experimental)",
+      "default": false
     }
   },
   "types": "./types/index.d.ts"
