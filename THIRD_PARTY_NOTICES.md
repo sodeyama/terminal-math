@@ -51,6 +51,28 @@ The `tmath-core` and `tmath` crates add only standard Rust ecosystem dependencie
 CLI parsing. No Node.js, Chromium, Playwright, or Sharp artifacts are installed or
 loaded at runtime.
 
+## Provenance of ported code
+
+The terminal-facing layer in `tmath-core` (Kitty escapes, terminal init/reset, mouse parsing,
+the scroll state machine) was ported from the MIT-licensed `pixel-core` crate of the
+`terminal-browser` project. Code or assets from any other source must have verified ownership
+and a compatible license before they are ported; otherwise they are reimplemented from the
+public specification and synthetic fixtures.
+
+## Adding a dependency
+
+Each dependency remains under its own license. Before a production dependency ships:
+
+- record its name, version, source, and license here;
+- keep its license or notice text where the license requires it;
+- check that its license permits binary and source redistribution, including transitive
+  production dependencies;
+- avoid terms that conflict with the MIT-licensed distribution.
+
+The renderer must stay offline and reproducible: system fonts and assets downloaded at runtime
+are not an acceptable fallback. Any dependency, font, or license change updates this file in the
+same change.
+
 ## Repository tooling (optional, not required to run `tmath`)
 
 | Component | Purpose | License |
