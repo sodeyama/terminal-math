@@ -33,7 +33,7 @@ const replies = atom({ plugin: 'tmath', key: 'replies' } as const, [] as PaneRep
 
 type Display = 'inline' | 'pane' | 'both'
 
-// Near-white ink and a 0.72 edge-coverage gamma: the values tmath's viewer
+// Near-white ink and a 0.72 edge-coverage gamma: the values tmath's renderer
 // measured to match the brightness of terminal text on a dark background
 // (thin antialiased strokes otherwise read faded next to the terminal font).
 const DEFAULT_COLOR = '#f5f9fd'
