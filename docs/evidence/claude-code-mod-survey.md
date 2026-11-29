@@ -79,3 +79,16 @@ measured in-process on the same machine at load average 18:
 
 Process spawn and the JSON protocol are not included; AT-M-103 gates the
 end-to-end number.
+
+## End to end through `tmath mod-render` (AT-M-103)
+
+Release build, `cell` given in the request, 11 runs, process spawn and the
+JSON protocol included:
+
+| Host | Load | All 24 formulas | One formula |
+|---|---|---|---|
+| Apple M4, macOS 27.0 | 5.6 | 11.2 ms median (10.6 min) | 5.0 ms |
+| Linux x86_64, 32 cores | 3.0-9.6 | 8.1 ms median | 2.2 ms |
+
+Both are under the AT-M-103 gates (40 ms for 24, 30 ms for one).
+
