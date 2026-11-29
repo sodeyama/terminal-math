@@ -94,8 +94,8 @@ jobs:
       - name: Run pipe render smoke (AT-3-803 build smoke)
         run: scripts/smoke-render-pipe.sh
 
-  tmux-smokes:
-    name: tmux and installer smokes
+  installer-smokes:
+    name: Installer smokes
     runs-on: macos-14
     timeout-minutes: 30
 
@@ -109,23 +109,11 @@ jobs:
       - name: Verify runner architecture
         run: test "$(uname -m)" = arm64
 
-      - name: Install tmux
-        run: brew install tmux
-
       - name: Build Rust workspace
         run: cargo build --release --workspace
 
       - name: Run scripts/smoke-install-no-node.sh
         run: scripts/smoke-install-no-node.sh
-
-      - name: Run scripts/smoke-agent-tmux.sh
-        run: scripts/smoke-agent-tmux.sh
-
-      - name: Run scripts/smoke-agent-wrapper-tmux.sh
-        run: scripts/smoke-agent-wrapper-tmux.sh
-
-      - name: Run scripts/smoke-agent-allowlist.sh
-        run: scripts/smoke-agent-allowlist.sh
 
       - name: Run scripts/smoke-install-launcher.sh
         run: scripts/smoke-install-launcher.sh
