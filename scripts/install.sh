@@ -151,7 +151,7 @@ chmod +x "$LAUNCHER_TMP"
 mv -f "$LAUNCHER_TMP" "$BIN_HOME/tmath"
 
 # ----------------------------------------------------------------------------
-# Leftovers from older releases. They installed a coding-agent skill and an
+# Leftovers from older releases. They installed a skill for coding agents and an
 # opt-in shell snippet under $APP, which the swap above has removed. Only a
 # symlink that points exactly at the old skill directory is deleted; rc files
 # are never edited, only reported.
