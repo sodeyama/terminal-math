@@ -1236,7 +1236,7 @@ mod tests {
         // guard re-checks every case straight from the shared fixture so the
         // Rust port can never drift from the V2 corpus of record.
         let corpus: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../tests/fixtures/agents/answer-corpus.json"
+            "../../../../tests/fixtures/scanner-corpus.json"
         ))
         .expect("The answer corpus fixture must parse");
         let cases = corpus["scannerCases"]

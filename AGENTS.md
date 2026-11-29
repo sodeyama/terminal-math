@@ -9,9 +9,19 @@ or release requirements defined here.
 ## Mission
 
 Terminal Math (`tmath`) is a standalone terminal renderer: it renders `$...$` and `$$...$$`
-equations plus a strict allowlisted Markdown subset as transparent images, transmits them with
-the Kitty graphics protocol, and anchors them to terminal cells so they scroll with the shell
-scrollback. It needs no plugin runtime (no Herdr, no browser, no daemon).
+equations plus a strict allowlisted Markdown subset as transparent images with an in-process
+native engine and the Kitty graphics protocol. It needs no plugin runtime, browser, TeX, or
+daemon. The product has exactly two faces:
+
+1. **Terminal commands**: `tmath render`, `tmath watch`, and `tmath diagnose` (plus `--help` and
+   `--version`). Rendered blocks are anchored to terminal cells so they scroll with the shell
+   scrollback.
+2. **The Claude Code mod** in `integrations/claude-code/` and the `tmath mod-render` command it
+   calls, which typeset the math in Claude Code replies.
+
+Anything outside these two faces (pane scrapers, viewer panes, shell wrappers, coding-agent
+skills) was removed by decision D5 (`specs/claude-code-mod-v1/plans/main.md`) and must not be
+reintroduced without a new decision.
 
 The public identity is:
 
@@ -37,25 +47,32 @@ privacy, and clear English documentation as product requirements.
 Use the following precedence when requirements disagree:
 
 1. `AGENTS.md`
-2. `specs/terminal-math-v2/tests/main.md`
-3. `specs/terminal-math-v2/plans/main.md`
-4. `specs/terminal-math-v2/tasks/main.md`
+2. `specs/claude-code-mod-v1/` (tests, then plans, then tasks) for the mod, `tmath mod-render`,
+   and the product scope (decision D5)
+3. `specs/terminal-math-v3/` (tests, then plans, then tasks) for the native renderer,
+   `tmath render`, and `tmath watch`; its agent watcher and viewer scope is removed
+4. `specs/stream-open-tail-v1/` for the streaming open-tail fix
 5. Current official Kitty graphics protocol documentation
-6. `docs/architecture.md` and `docs/concept.md`
-7. `docs/experiment-report.md`
+6. `docs/architecture.md`
+7. `docs/evidence/`
 8. Existing implementation and tests
 
-The experiment report is evidence, not a permanent API contract. When the implementation
-conflicts with current Kitty graphics semantics, follow the official protocol and update the
-specifications before implementing.
+Evidence is a record, not a permanent API contract. When the implementation conflicts with
+current Kitty graphics semantics, follow the official protocol and update the specifications
+before implementing.
 
-The V1 Herdr plugin spec (`specs/herdr-math-v1/`) is superseded and kept only as historical
-reference. Do not treat it as current product guidance.
+The V1 Herdr plugin spec and the V2 spec were deleted; they remain in git history only. Do not
+treat them as current product guidance.
 
 ## Product Boundaries
 
-- Build a standalone terminal renderer, not a plugin, browser extension, shell integration, or
-  standalone terminal emulator.
+- Build a standalone terminal renderer, not a plugin, browser extension, shell integration,
+  pane scraper, or standalone terminal emulator.
+- Exception: an optional Claude Code mod under `integrations/claude-code/` may call the `tmath`
+  binary as a subprocess and draw its PNG output through Claude Code's own `Image` element
+  (`specs/claude-code-mod-v1/`). The mod stays a thin adapter: rendering, limits, and fail-closed
+  behavior live in the Rust crates; the mod must not persist content, must not use the network,
+  and must not spawn anything other than the configured `tmath` binary.
 - Do not call Ghostty-specific CLI, AppleScript, configuration, or application APIs. Ghostty is
   one verified outer terminal, not a required application dependency.
 - Image display uses the Kitty graphics protocol. Ghostty is the verified primary terminal;
@@ -119,12 +136,14 @@ Cargo.toml                     # Rust workspace
 engine/crates/tmath-core/      # terminal surface: kitty, terminal, mouse, input, scroll
 engine/crates/tmath-render/    # native in-process renderer (RaTeX + Typst)
 engine/crates/tmath/           # tmath CLI binary
-tests/fixtures/                # agent and integration fixtures
-scripts/
+tests/fixtures/                # scanner corpus and math corpus fixtures
+integrations/claude-code/      # the Claude Code mod (TypeScript, thin adapter)
+.claude-plugin/                # marketplace manifest for the mod
+scripts/                       # installer, smokes, security gate, render demo recorder
 docs/
-specs/herdr-math-v1/           # superseded V1, kept for reference
-specs/terminal-math-v2/        # superseded V2, kept for reference
-specs/terminal-math-v3/        # current specification triad
+specs/claude-code-mod-v1/      # the mod, mod-render, and the D5 product scope
+specs/terminal-math-v3/        # native renderer, render, and watch
+specs/stream-open-tail-v1/     # streaming open-tail fix
 ```
 
 Keep generated output under `dist/` and `target/`, coverage under `coverage/`, and local runtime
@@ -168,13 +187,16 @@ top-level validation surface is:
 cargo test --workspace
 cargo clippy --workspace --all-targets -- -D warnings
 npm run security:check
+claude plugin validate integrations/claude-code
+claude plugin test integrations/claude-code
 ```
 
 ## Documentation Rules
 
 - Keep `README.md` concise and user-oriented.
-- Put product intent in `docs/concept.md`, target technical design in `docs/architecture.md`,
-  and historical evidence in `docs/experiment-report.md`.
+- Put product intent in `README.md`, target technical design in `docs/architecture.md`, user
+  guides in `docs/`, and recorded evidence in `docs/evidence/`. Security, privacy, support, and
+  contribution notes live in the README.
 - Clearly label prototype behavior, target behavior, verified behavior, and planned behavior. Do
   not present planned functionality as released.
 - Link to primary Kitty graphics protocol documentation for placement, probe, and input
@@ -197,14 +219,17 @@ npm run security:check
 
 ## Release Gate
 
-Do not publish a release until all v2 `0.2.0` release-gate tasks are complete.
+Do not publish a release until the release-gate tasks of the current specifications are
+complete.
 
 At minimum, verify:
 
-- Clean build and install of the standalone artifact with no Herdr runtime present
+- Clean build and install of the standalone artifact (binary and launcher only; no rc file
+  edits, no skill links)
 - No absolute local paths or undeclared runtime dependencies
 - Fresh dependency installation and build for both Rust and TypeScript
-- Unit, integration, rendering, security, and real Ghostty smoke tests
+- Unit, integration, rendering, security, and real Ghostty smoke tests, plus
+  `claude plugin validate` and `claude plugin test` for the mod
 - Correct behavior when Kitty graphics is disabled or unavailable
 - Accurate platform and terminal compatibility statements
 - English README, setup, troubleshooting, security, license, and release notes

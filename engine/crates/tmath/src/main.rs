@@ -4,8 +4,8 @@
 //! native engine. When running against a real Kitty-graphics terminal, the image
 //! is placed as a scrollback-anchored placement in the main buffer. When stdout
 //! is not a terminal, it reports the bounded response instead. `tmath diagnose`
-//! reports local capability status. `tmath agent` watches a tmux pane running a
-//! coding agent and shows each finished answer in a split viewer pane.
+//! reports local capability status. `tmath mod-render` serves the Claude Code
+//! mod: it reads one JSON request on stdin and answers with rendered images.
 
 use std::env;
 use std::ffi::OsStr;
@@ -15,7 +15,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus, Stdio};
 use std::time::{Duration, Instant};
 
-use tmath_core::ipc::IPC_MAX_REQUEST_BYTES;
 use tmath_core::placement::{
     decode_png, emit_placed_block_cursor, CellSize, PlacementError, PlacementLimits,
     PlacementTracker,
@@ -24,18 +23,19 @@ use tmath_core::terminal::{StdioTty, Terminal, Tty};
 
 type ConnectedTerminal = (Terminal<StdioTty>, (u32, u32));
 
-mod agent_allowlist;
-mod agent_viewer;
-mod agent_watcher;
+/// Maximum bytes accepted for a document read by `render` or `watch`. Sized
+/// above the native scanner input limit so the scanner reports the precise
+/// limit error for oversized documents.
+pub(crate) const MAX_DOCUMENT_BYTES: usize = 192 * 1024 * 1024;
+
 mod config;
 mod layout;
+mod mod_render;
 mod native_render;
 mod native_stream;
 mod native_watch;
-mod scroll_region;
 mod terminal_output;
-mod transcript_adapter;
-mod viewer_viewport;
+mod tty_geometry;
 
 fn main() {
     let code = match run() {
@@ -58,11 +58,7 @@ fn run() -> Result<i32, String> {
         "render" => render(&args[1..]),
         "watch" => watch(&args[1..]),
         "diagnose" => diagnose(&args[1..]),
-        "agent" => agent_watcher::run_agent(&args[1..]),
-        "agent-viewer" => agent_viewer::run_agent_viewer(&args[1..]),
-        "agent-enable" => agent_allowlist::run_enable(&args[1..]),
-        "agent-disable" => agent_allowlist::run_disable(&args[1..]),
-        "agent-allowed" => agent_allowlist::run_allowed(&args[1..]),
+        "mod-render" => mod_render::run_mod_render(&args[1..]),
         "--help" | "-h" | "help" => {
             print!("{}", help_text());
             Ok(0)
@@ -71,7 +67,7 @@ fn run() -> Result<i32, String> {
             println!("tmath {}", env!("CARGO_PKG_VERSION"));
             Ok(0)
         }
-        other => Err(format!("unknown command {other:?}; use 'render'")),
+        other => Err(format!("unknown command {other:?}; see 'tmath --help'")),
     }
 }
 
@@ -79,19 +75,15 @@ fn help_text() -> String {
     format!(
         "tmath {version} — render Markdown + LaTeX as scrollback-anchored images.\n\
          \n\
-         USAGE:\n  tmath render [OPTIONS] <file | ->\n  tmath watch [OPTIONS] <file>\n  tmath agent [OPTIONS]\n  tmath agent-viewer <socket-path>\n  tmath agent-enable [<dir>]\n  tmath agent-disable [<dir>]\n  tmath agent-allowed [<dir>]\n  tmath diagnose\n  tmath --help\n  tmath --version\n\
+         USAGE:\n  tmath render [OPTIONS] <file | ->\n  tmath watch [OPTIONS] <file>\n  tmath mod-render       (JSON request on stdin; used by the Claude Code mod)\n  tmath diagnose\n  tmath --help\n  tmath --version\n\
          \n\
          OPTIONS (render):\n  --content-width <px>  Render width in pixels (overrides auto-fit; default 480 without a terminal)\n  --font-size <px>      Base font size in pixels (overrides auto-fit; default 14 without a terminal)\n\
          \n\
          OPTIONS (watch):\n  --content-width <px>  Render width in pixels (overrides auto-fit; default 480 without a terminal)\n  --font-size <px>      Base font size in pixels (overrides auto-fit; default 14 without a terminal)\n\
   --poll-ms <ms>        Fallback poll interval when native watching fails (default 250)\n\
          \n\
-         OPTIONS (agent):\n  --source-pane <id>  tmux pane to watch (default: current pane)\n  --percent <p>       Viewer split width in percent (default 35)\n  --wait-ms <ms>      Answer settle debounce (default 600)\n  --poll-ms <ms>      Pane poll interval (default 250)\n  --history <lines>   Scrollback lines to capture (default 500)\n\
-         \n\
-         OPTIONS (agent-enable / agent-disable / agent-allowed):\n  <dir>  Target directory (default: current directory)\n\
-         \n\
          ENVIRONMENT:\n  TMATH_TMUX_TRANSPORT=client-tty|passthrough\n\
-                              Select the tmux graphics route (default client-tty)\n\
+                              Select the tmux graphics route (default passthrough)\n\
          \n\
          With `-`, the document is read from stdin. When stdout is a terminal\n\
          with Kitty graphics support, the image is placed in the main buffer so\n\
@@ -104,18 +96,11 @@ fn help_text() -> String {
          so the image fits the pane and its text size matches the surrounding\n\
          terminal text. Precedence: an explicit `--content-width`/`--font-size`\n\
          value always wins; otherwise the auto-fit value applies when a terminal\n\
-         is connected; otherwise the fixed defaults above apply. `tmath\n\
-         agent-viewer` always auto-fits its pane; it has no CLI override.\n\
+         is connected; otherwise the fixed defaults above apply.\n\
          \n\
-         `tmath agent` runs inside tmux, watches a pane running a coding agent\n\
-         (Claude Code, Codex, opencode, and similar), and shows each finished\n\
-         answer as Markdown + rendered math in a right-hand viewer pane.\n\
-         `tmath agent-viewer` is the helper that renders into that pane.\n\
-         \n\
-         `tmath agent-enable`/`agent-disable` register or remove a directory\n\
-         (and its subdirectories) from the shell auto-watch allowlist;\n\
-         `tmath agent-allowed` checks it by exit code (0/1, silent) for the\n\
-         installed shell integration.\n",
+         `tmath mod-render` is the entry point of the Claude Code mod. It reads\n\
+         one bounded JSON request on stdin and writes rendered images as JSON\n\
+         on stdout; it is not meant to be run by hand.\n",
         version = env!("CARGO_PKG_VERSION")
     )
 }
@@ -556,18 +541,18 @@ fn read_document(path: &str) -> Result<String, String> {
     let mut text = String::new();
     if path == "-" {
         io::stdin()
-            .take((IPC_MAX_REQUEST_BYTES + 1) as u64)
+            .take((MAX_DOCUMENT_BYTES + 1) as u64)
             .read_to_string(&mut text)
             .map_err(|error| format!("read stdin: {error}"))?;
     } else {
         File::open(path)
             .map_err(|error| format!("open {path}: {error}"))?
-            .take((IPC_MAX_REQUEST_BYTES + 1) as u64)
+            .take((MAX_DOCUMENT_BYTES + 1) as u64)
             .read_to_string(&mut text)
             .map_err(|error| format!("read {path}: {error}"))?;
     }
-    if text.len() > IPC_MAX_REQUEST_BYTES {
-        return Err(format!("document exceeds {IPC_MAX_REQUEST_BYTES} bytes"));
+    if text.len() > MAX_DOCUMENT_BYTES {
+        return Err(format!("document exceeds {MAX_DOCUMENT_BYTES} bytes"));
     }
     Ok(text)
 }
@@ -809,14 +794,10 @@ mod tests {
         assert!(help.contains("render"));
         assert!(help.contains("watch"));
         assert!(help.contains("diagnose"));
-        assert!(help.contains("agent"));
-        assert!(help.contains("agent-viewer"));
-        assert!(help.contains("agent-enable"));
-        assert!(help.contains("agent-disable"));
-        assert!(help.contains("agent-allowed"));
+        assert!(help.contains("mod-render"));
+        assert!(!help.contains("agent"));
         assert!(help.contains("--content-width"));
         assert!(help.contains("--font-size"));
-        assert!(help.contains("--source-pane"));
         assert!(help.contains("--poll-ms"));
     }
 

@@ -5,13 +5,9 @@
 //! parsing, and the scroll state machine. This crate never touches a socket,
 //! manifest, or plugin runtime.
 
-pub mod agent;
 pub mod input;
-pub mod ipc;
 pub mod kitty;
-pub mod momentum;
 pub mod mouse;
-pub mod native;
 pub mod placement;
 pub mod scroll;
 pub mod scroll_driver;

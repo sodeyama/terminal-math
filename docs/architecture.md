@@ -3,19 +3,28 @@
 ## Status
 
 - Current release: **0.3.0** (native-only renderer; Node/Chromium path removed in T3-502)
-- Last updated: August 6, 2026
-- Canonical plan: `specs/terminal-math-v3/plans/main.md`
-- Acceptance contract: `specs/terminal-math-v3/tests/main.md`
-- Superseded: `specs/terminal-math-v2/` (historical reference for the Node subprocess era)
+- Last updated: November 29, 2026 (product refocus D5: the agent watcher and viewer were
+  removed; the Claude Code mod was added)
+- Renderer and terminal commands: `specs/terminal-math-v3/plans/main.md` and
+  `specs/terminal-math-v3/tests/main.md`
+- Claude Code mod and `tmath mod-render`: `specs/claude-code-mod-v1/plans/main.md` and
+  `specs/claude-code-mod-v1/tests/main.md`
 
 This document describes the shipped architecture. Behavior labeled **planned** is not released
 behavior; it becomes verified only when the acceptance tests and runtime evidence exist.
 
 ## System Context
 
-Terminal Math is a standalone CLI: `tmath render` reads a Markdown/LaTeX document, renders it
-in-process to transparent PNG blocks, and places them into the main terminal buffer with the
-Kitty graphics protocol so they scroll with the shell scrollback.
+Terminal Math has two faces:
+
+- **Terminal commands.** `tmath render` reads a Markdown/LaTeX document, renders it in-process
+  to transparent PNG blocks, and places them into the main terminal buffer with the Kitty
+  graphics protocol so they scroll with the shell scrollback. `tmath watch` does the same for a
+  file and re-renders only the changed blocks on each save. `tmath diagnose` reports local
+  capability status.
+- **Claude Code mod.** A TypeScript mod in `integrations/claude-code/` splits Claude's replies
+  into text and math, sends the formulas of one message in one JSON request to
+  `tmath mod-render`, and draws the returned PNGs with Claude Code's own `Image` element.
 
 ```
 [ input: file | pipe | stdin ]  ──►  tmath (Rust CLI)
@@ -40,8 +49,9 @@ Kitty graphics protocol so they scroll with the shell scrollback.
 1. **Runtime**: a single Rust binary owns rendering and the terminal-facing layer. The
    LaTeX/Markdown→PNG pipeline runs in-process in `engine/crates/tmath-render` (RaTeX +
    Typst); there is no Node subprocess and no browser.
-2. **Input source**: a standalone CLI. Content comes from a file, a pipe, or stdin. Agent
-   integration watches tmux panes or structured transcripts; there is no plugin runtime.
+2. **Input source**: a standalone CLI. Content comes from a file, a pipe, or stdin. The only
+   integration is the optional Claude Code mod, which calls the binary as a subprocess; there
+   is no plugin runtime inside `tmath`.
 3. **Rendering model**: scrollback-anchored, block-based. One Kitty placement per semantic
    block in the main screen buffer, with virtual placement (`U=1,c,r`) and a placeholder grid.
 4. **Product identity**: a standalone terminal math/document renderer named `tmath`. No Herdr
@@ -130,75 +140,48 @@ strict allowlisted Markdown subset, with the V2 fixture corpus retained as accep
 Parses commands and options, reads the bounded document, drives the native render engine,
 places in a terminal or prints a summary/event stream, and reports diagnostics.
 
-### 8. Agent integration
+### 8. tmux graphics routes (`engine/crates/tmath/src/terminal_output.rs`)
 
-Phase 8 adds two `tmath` subcommands that reuse the renderer and placement
-pipeline to show a coding agent's finished answers in a separate tmux pane:
+Under `$TMUX`, graphics and pane-local output are separate operations. The default route
+DCS-wraps each Kitty APC (every embedded `ESC` doubled) as tmux passthrough, so graphics bytes
+are serialized through tmux's own output queue against every other pane's output; it requires
+`allow-passthrough on` (checked when the route is defaulted, refused with an actionable message
+otherwise). The optional client-tty route (`TMATH_TMUX_TRANSPORT=client-tty`) writes Kitty APC
+commands directly to the validated visible client tty; it bypasses tmux relay quirks, but its
+writes are not serialized against tmux's own output, so concurrent heavy pane output can tear
+an escape mid-sequence (observed 2026-08-05), which is why it is not the default. Cursor
+movement, terminal modes, color CSI, line breaks, and Unicode placeholders remain normal tmux
+pane output on both routes. Graphics probes are skipped because replies cannot be routed
+reliably, and cell size comes from winsize; outside tmux probing stays mandatory.
 
-- `tmath-core::agent::boundary` — `find_answer(baseline, completion)` over
-  `tmux capture-pane` snapshots: exact/stable-prefix detection, repainted
-  working-frame and trailing-prompt stripping, and fail-closed rejection of
-  prompt-only, pure-repaint, and unrecoverable rewrites.
-- `tmath-core::agent::tmux` — a fixed allowlisted `tmux` CLI surface (split /
-  capture / display / kill) with validated pane ids; no agent content reaches
-  a shell.
-- `tmath-core::agent::codec` — bounded uns across a Unix socket with
-  length-prefixed JSON frames (`document`/`quit`).
-- `tmath agent` (watcher) owns the socket, splits the viewer pane, polls the
-  source pane (or tails a structured transcript when available), debounces, and
-  emits each answer document to the viewer over a bounded Unix socket.
-- `tmath agent-viewer` (in the viewer pane) splits each received document
-  into semantic blocks (`tmath_render::parse_blocks_limited`), rendered
-  per-block through the resident `RenderCache`, and diffed against the
-  previous document's blocks by a `PlacementPlanner` (`Keep`/`Append`/
-  `Replace`/`Remove`, never-reused block ids). Placement operations are
-  emitted through the same per-block Kitty-placement emitter stream mode
-  uses (`tmath::native_stream`): unchanged blocks are never re-rendered or
-  re-transmitted, and a shorter replacement answer removes its stale
-  trailing placements instead of leaving orphan placeholder cells. There is
-  no composite RGBA buffer. New blocks always append below the last
-  placement in flowing order (follow mode); a manual scroll input
-  disengages follow, and `End`/`F` re-engage it, but the viewer currently
-  relies on the pane's own scrollback for viewing earlier blocks rather than
-  re-anchoring a visibility window — a full visibility-driven re-emission
-  (AT-3-503) is not yet implemented. The viewer closes on `q`/Ctrl-C.
-- Under `$TMUX`, graphics and pane-local output are separate operations. The
-  default route DCS-wraps each Kitty APC (every embedded `ESC` doubled) as
-  tmux passthrough, so graphics bytes are serialized through tmux's own
-  output queue against every other pane's output; it requires
-  `allow-passthrough on` (checked when the route is defaulted, refused with
-  an actionable message otherwise). The optional client-tty route
-  (`TMATH_TMUX_TRANSPORT=client-tty`) writes Kitty APC commands directly to
-  the validated visible client tty; it bypasses tmux relay quirks but its
-  writes are NOT serialized against tmux's own output — concurrent heavy
-  pane output can tear an escape mid-sequence and desync the outer
-  terminal's parser (observed live 2026-08-05 as raw base64 sprayed over the
-  window), which is why it is no longer the default. Cursor movement,
-  terminal modes, color CSI, line breaks, and Unicode placeholders remain
-  normal tmux pane output on both routes. Graphics probes are skipped
-  because replies cannot be routed reliably, and cell size comes from
-  winsize; outside tmux probing stays mandatory.
+The client tty is accepted only when tmux reports a `/dev/tty*` character device owned by the
+current user and the opened descriptor keeps the same identity.
 
-Recorded behavior (P1): controlled image pixels display in Ghostty 1.3.1 and
-cmux 0.64.12 through tmux 3.5a using the client-tty graphics route. The corrected
-DCS passthrough route also displays controlled pixels in Ghostty 1.3.1. The
-client tty is accepted only when tmux reports a `/dev/tty*` character device
-owned by the current user and the opened descriptor retains the same identity.
-No screenshot or rendered bytes are retained.
+Outer-terminal gate: inside tmux with `TMATH_TMUX_TRANSPORT` unset, the route is selected only
+after classifying the outer terminal as Verified (advertised termname contains
+ghostty/kitty/wezterm, or the validated client tty's process ancestry reaches a known terminal),
+Unverified (named in the refusal message), or NoClient (no attached client). The two refusal
+states carry distinct bounded messages, and `tmath diagnose` prints the gate inputs (attached
+client count, termname, allow-passthrough, transport env) plus the full refusal reason.
 
-Outer-terminal gate: inside tmux with `TMATH_TMUX_TRANSPORT` unset, the route
-is selected only after classifying the outer terminal as Verified (advertised
-termname contains ghostty/kitty/wezterm, or the validated client tty's process
-ancestry reaches a known terminal), Unverified (named in the refusal message),
-or NoClient (no attached client). The two refusal states carry distinct
-bounded messages, and `tmath diagnose` prints the gate inputs (attached client
-count, termname, allow-passthrough, transport env) plus the full refusal
-reason. Because tmux-spawned commands inherit the tmux server's environment,
-the shell wrapper forwards `TMATH_TMUX_TRANSPORT`/`TMATH_DPR`/`TMATH_DEBUG_LOG`
-as an explicit `env` prefix on watcher command lines, and the watcher forwards
-them again to the viewer pane. A viewer that has emitted successfully treats a
-NoClient refusal as transient: it skips emissions (placements stay intact) and
-exits only after 30 consecutive unavailable emissions.
+### 9. `tmath mod-render` (`engine/crates/tmath/src/mod_render.rs`, `tty_geometry.rs`)
+
+The entry point of the Claude Code mod. It reads one versioned JSON request on stdin (at most
+64 items and 256 KiB of TeX), resolves the cell geometry (explicit request cell, then the pixel
+size of the parent Claude Code process's terminal read without reading or writing bytes, then a
+`TMATH_DPR` correction inside tmux), renders the formulas on a worker pool through the math fast
+path (`engine/crates/tmath-render/src/math_raster.rs`: RaTeX layout rasterized with resvg at the
+target pixel size), and writes a JSON response with base64 PNGs sized to whole cells. Each item
+fails closed on its own with a stable error code; no formula text is logged.
+
+### 10. The Claude Code mod (`integrations/claude-code/`)
+
+A thin adapter. It splits each reply (fence-aware) into prose and math, renders only closed
+display blocks while a reply streams, batches every uncached formula of a message into one
+`mod-render` call, and keeps results in an in-memory cache. Inline `$...$` math is shown as
+Unicode text. Anything that cannot be drawn falls back to Unicode or the TeX source. The mod
+spawns only the configured `tmath` binary, writes no files, and uses no network. See
+[Claude Code mod](claude-code-mod.md).
 
 ## Concurrency and Atomicity
 
@@ -211,22 +194,26 @@ Single-invocation semantics keep concurrency simple:
 
 ## Limits
 
-Renderer limits (from `src/core/limits.ts`):
+Renderer limits (`Limits::default()` in `engine/crates/tmath-render/src/limits.rs`, at device
+pixel ratio 1; pixel and PNG limits scale with the ratio):
 
 | Limit | Value |
 |---|---|
-| Scanner input bytes | 1 MiB |
-| Delimiter runs / run length | 4096 / 8 |
-| Formulas per answer | 20 |
-| Characters per formula | 2000 |
-| Aggregate formula characters | 10,000 |
-| Response document bytes / lines / blocks | 256 KiB / 4000 / 512 |
-| Render duration | 8000 ms |
-| Image width / height / pixels | 4096 / 16384 / 32 MiB |
-| Raw PNG bytes / base64 payload | 512 KiB / 700 KiB |
+| Source bytes per block | 64 KiB |
+| Blocks per document | 4096 |
+| Render duration per block | 1000 ms |
+| Image width / height / pixels | 4096 / 16384 / 32 Mi |
+| Raw PNG bytes | 512 KiB |
+| Formula SVG bytes | 512 KiB |
 
-Placement limits (Rust): 64 concurrent placements and 64 MiB total placed pixels, with the CLI
-document read capped at the request byte limit.
+Command limits:
+
+| Limit | Value |
+|---|---|
+| Document read by `render` / `watch` | 192 MiB |
+| Placements (Rust `PlacementLimits`) | 64 concurrent, 64 Mi total pixels |
+| `mod-render` request | 1 MiB, 64 items, 256 KiB of TeX |
+| `mod-render` response | 3.5 MiB; each PNG under 2 MiB |
 
 ## Error Model
 
@@ -272,7 +259,9 @@ recorded as a passed full-matrix run. See [Compatibility](compatibility.md) for 
 
 - Unit tests cover Kitty escapes, terminal init/probes, mouse parsing, the input decoder, the
   scroll state machine, placement limits, scanning, limits, and error mapping.
-- Integration tests drive the CLI non-tty path, native stream/watch modes, and agent pipelines.
+- Integration tests drive the CLI non-tty path and native stream/watch modes; unit tests in
+  `mod_render.rs` and `tty_geometry.rs` cover the JSON protocol and the geometry resolver.
+- The mod's tests run with `claude plugin test integrations/claude-code`.
 - Renderer tests use golden corpora, pixel hashes, and injection fixtures in the Rust crates.
 - `npm run security:check` scans Rust production sources and release files for environment dumps,
   network APIs, credential formats, private paths, symbolic links, and runtime artifacts; the

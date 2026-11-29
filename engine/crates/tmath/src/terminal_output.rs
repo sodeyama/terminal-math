@@ -25,7 +25,7 @@ pub(crate) enum OuterTerminal {
     NoClient,
 }
 
-const REFUSAL_EMBEDDED_TERMINAL: &str = "skipped Kitty graphics in the embedded coding-agent terminal; use `tmath agent` and the viewer pane";
+const REFUSAL_EMBEDDED_TERMINAL: &str = "skipped Kitty graphics in an embedded editor terminal that would show the raw image payload as text; run tmath in a Kitty-graphics terminal";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Route {
@@ -94,9 +94,9 @@ pub(crate) fn selected_route_detailed() -> Result<Route, (OuterTerminal, String)
 
 /// Returns a refusal reason when Kitty graphics would be written to stdout in
 /// a context where the host UI is likely to show the raw APC payload as text
-/// (embedded coding-agent terminals outside tmux). Piped stdin is not a
+/// (embedded editor terminals such as VS Code or Cursor, outside tmux). Piped stdin is not a
 /// refusal signal: `cat doc.md | tmath render -` is the documented interactive
-/// use, agent tool shells fail the stdout-tty gate before graphics are
+/// use, tool shells without a tty fail the stdout-tty gate before graphics are
 /// attempted, and the tmux passthrough route is only selected after the outer
 /// terminal is verified Kitty-capable (or asserted via TMATH_TMUX_TRANSPORT).
 pub(crate) fn stdout_graphics_refusal(route: Route) -> Option<&'static str> {
@@ -730,7 +730,7 @@ mod tests {
         env::remove_var("TMUX");
         assert!(
             stdout_graphics_refusal(Route::Direct).is_some(),
-            "direct stdout graphics must be refused in coding-agent-like environments"
+            "direct stdout graphics must be refused in embedded editor terminals"
         );
         // Regression: inside tmux, a piped `tmath render -` (test stdin is not
         // a tty) must keep passthrough graphics — the route gate has already

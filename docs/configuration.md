@@ -1,8 +1,9 @@
 # Configuration
 
-Terminal Math stores user settings in a single TOML file. The installer creates
-it on first run; afterwards you edit it directly or use CLI commands that write
-back to the same file.
+`tmath render` and `tmath watch` read optional settings from one TOML file. The file is
+never required and never written by `tmath` or the installer; create it by hand when you
+want to change a default. The Claude Code mod has its own settings; see
+[Claude Code mod](claude-code-mod.md#settings).
 
 ## Location
 
@@ -12,34 +13,20 @@ $XDG_CONFIG_HOME/tmath/config.toml
 
 When `XDG_CONFIG_HOME` is unset, the path is `~/.config/tmath/config.toml`.
 
-Install:
-
-```sh
-bash scripts/install.sh
-# writes config.toml from config/config.toml.default when the file is missing
-```
-
 ## Example
 
-See [`config/config.toml.default`](../config/config.toml.default) for the full
-commented template shipped with the repository.
-
 ```toml
+# Typeset font size (pt) when no CLI flag or terminal auto-fit applies. Range: 10–24.
 font_size_pt = 16.0
-cjk_font = "m-plus-2"
-max_content_width_font_multiple = 28.0
 
-[agent]
-viewer_percent = 35
-wait_ms = 600
-poll_ms = 250
-history_lines = 500
-allowlist = []
+# Embedded CJK font slug. Currently supported: "m-plus-2".
+cjk_font = "m-plus-2"
+
+# Caps terminal auto-fit content width to font_size_pt × this value. Range: 10–60.
+max_content_width_font_multiple = 28.0
 ```
 
 ## Keys
-
-### Render and layout
 
 | Key | Type | Default | Description |
 |-----|------|---------|-------------|
@@ -51,40 +38,24 @@ allowlist = []
 --font-size` → `TMATH_FONT_SIZE_PT` → `config.toml` → terminal auto-fit → fixed
 default.
 
-### Agent viewer and auto-watch
+An explicit `--content-width` is never capped by `max_content_width_font_multiple`; the cap
+only narrows the auto-fit width.
 
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `agent.viewer_percent` | integer | `35` | Viewer pane width (1–99) |
-| `agent.wait_ms` | integer | `600` | Answer settle debounce (ms) |
-| `agent.poll_ms` | integer | `250` | Source-pane poll interval (ms) |
-| `agent.history_lines` | integer | `500` | Scrollback capture depth |
-| `agent.allowlist` | string array | `[]` | Directories for shell auto-watch |
-| `agent.device_pixel_ratio` | integer | unset | Optional tmux DPR override (1–4) |
-| `agent.viewer_log` | boolean | unset | Show viewer diagnostics in the pane |
-| `agent.tmux_transport` | string | unset | `client-tty` or `passthrough` |
+## Environment variables
 
-**Agent CLI flags** (`--percent`, `--wait-ms`, `--poll-ms`, `--history`) override
-the corresponding config defaults for that run.
+| Variable | Effect |
+|---|---|
+| `TMATH_FONT_SIZE_PT` | Font size override between the CLI flag and the config file |
+| `TMATH_TMUX_TRANSPORT` | Inside tmux, force the `passthrough` (default) or `client-tty` graphics route |
 
-**Environment variables** (`TMATH_FONT_SIZE_PT`, `TMATH_DPR`, `TMATH_VIEWER_LOG`,
-`TMATH_TMUX_TRANSPORT`) override config when set.
+## Invalid and unknown keys
 
-### Allowlist
-
-Shell auto-watch consults `[agent].allowlist`:
-
-```sh
-tmath agent-enable ~/projects/my-app   # appends canonical path to config.toml
-tmath agent-disable ~/projects/my-app  # removes it
-tmath agent-allowed                    # exit 0 when cwd is allowlisted
-```
-
-You may also edit `allowlist` by hand. A legacy `agent-allowlist` file in the
-same directory is migrated into `config.toml` automatically on first load, then
-removed.
+A missing file is the normal case and is silent. A file that cannot be read or parsed, a value
+of the wrong type or out of range, or an unknown key logs one warning that names only the key
+(never its value) and is otherwise ignored; the other keys still apply. The `[agent]` table
+written by releases before the product refocus is ignored without a warning.
 
 ## Privacy
 
-The config file holds only small numeric and path settings. It never stores
-document text, formulas, rendered bytes, or transcripts.
+The config file holds only small numeric and name settings. It never stores document text,
+formulas, or rendered bytes.

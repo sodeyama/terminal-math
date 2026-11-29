@@ -1,0 +1,84 @@
+{
+  "name": "tmath",
+  "version": "0.1.0",
+  "description": "Typeset the display math in Claude's replies as images with the local tmath renderer",
+  "author": {
+    "name": "sodeyama",
+    "url": "https://github.com/sodeyama"
+  },
+  "homepage": "https://github.com/sodeyama/terminal-math",
+  "repository": "https://github.com/sodeyama/terminal-math",
+  "license": "MIT",
+  "keywords": [
+    "claude-code",
+    "mod",
+    "latex",
+    "math",
+    "kitty-graphics",
+    "ghostty"
+  ],
+  "userConfig": {
+    "display": {
+      "type": "string",
+      "title": "Where math is drawn",
+      "description": "inline: typeset in the transcript; pane: in a math pane beside it; both: both. /tmath opens the pane in any mode",
+      "options": [
+        "inline",
+        "pane",
+        "both"
+      ],
+      "default": "inline"
+    },
+    "tmath_path": {
+      "type": "string",
+      "title": "tmath binary",
+      "description": "Command or absolute path of the tmath binary (needs 'tmath mod-render')",
+      "default": "tmath"
+    },
+    "color": {
+      "type": "string",
+      "title": "Ink color",
+      "description": "Formula color as #rrggbb",
+      "default": "#f5f9fd"
+    },
+    "scale": {
+      "type": "number",
+      "title": "Size",
+      "description": "Size of one em relative to a terminal row",
+      "default": 1,
+      "min": 0.5,
+      "max": 3
+    },
+    "weight": {
+      "type": "number",
+      "title": "Weight",
+      "description": "Stroke weight as an edge gamma: lower is bolder and brighter, 1 is unchanged, above 1 is lighter",
+      "default": 0.72,
+      "min": 0.5,
+      "max": 2
+    },
+    "cell_width": {
+      "type": "number",
+      "title": "Cell width (px)",
+      "description": "Device pixels per terminal column; 0 measures it from the terminal",
+      "default": 0,
+      "min": 0,
+      "max": 256
+    },
+    "cell_height": {
+      "type": "number",
+      "title": "Cell height (px)",
+      "description": "Device pixels per terminal row; 0 measures it from the terminal",
+      "default": 0,
+      "min": 0,
+      "max": 256
+    },
+    "inline_unicode": {
+      "type": "boolean",
+      "title": "Inline math as Unicode",
+      "description": "Show inline $...$ math as Unicode text",
+      "default": true
+    }
+  },
+  "types": "./types/index.d.ts"
+}
