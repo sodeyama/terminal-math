@@ -194,22 +194,26 @@ Single-invocation semantics keep concurrency simple:
 
 ## Limits
 
-Renderer limits (from `src/core/limits.ts`):
+Renderer limits (`Limits::default()` in `engine/crates/tmath-render/src/limits.rs`, at device
+pixel ratio 1; pixel and PNG limits scale with the ratio):
 
 | Limit | Value |
 |---|---|
-| Scanner input bytes | 1 MiB |
-| Delimiter runs / run length | 4096 / 8 |
-| Formulas per answer | 20 |
-| Characters per formula | 2000 |
-| Aggregate formula characters | 10,000 |
-| Response document bytes / lines / blocks | 256 KiB / 4000 / 512 |
-| Render duration | 8000 ms |
-| Image width / height / pixels | 4096 / 16384 / 32 MiB |
-| Raw PNG bytes / base64 payload | 512 KiB / 700 KiB |
+| Source bytes per block | 64 KiB |
+| Blocks per document | 4096 |
+| Render duration per block | 1000 ms |
+| Image width / height / pixels | 4096 / 16384 / 32 Mi |
+| Raw PNG bytes | 512 KiB |
+| Formula SVG bytes | 512 KiB |
 
-Placement limits (Rust): 64 concurrent placements and 64 MiB total placed pixels, with the CLI
-document read capped at the request byte limit.
+Command limits:
+
+| Limit | Value |
+|---|---|
+| Document read by `render` / `watch` | 192 MiB |
+| Placements (Rust `PlacementLimits`) | 64 concurrent, 64 Mi total pixels |
+| `mod-render` request | 1 MiB, 64 items, 256 KiB of TeX |
+| `mod-render` response | 3.5 MiB; each PNG under 2 MiB |
 
 ## Error Model
 
