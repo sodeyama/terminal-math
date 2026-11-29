@@ -25,7 +25,8 @@ session afterwards. Full steps: [install guide](https://github.com/sodeyama/term
 ## Settings
 
 `display` (`inline`, `pane`, or `both`), `color`, `weight`, `scale`, `cell_width` and
-`cell_height`, `inline_unicode`, and `tmath_path`. Their meanings, the tmux notes, and the
+`cell_height`, `inline_unicode`, `inline_images` (experimental: inline math as images), and
+`tmath_path`. Their meanings, the tmux notes, and the
 privacy guarantees are in the
 [Claude Code mod guide](https://github.com/sodeyama/terminal-math/blob/main/docs/claude-code-mod.md).
 

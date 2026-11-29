@@ -92,6 +92,11 @@ Update the binary by re-running the install command.
   streams, only closed blocks are rendered; an open tail stays text.
 - **Inline math** (`$...$`) is shown as Unicode text (for example `$\alpha \le \beta$` becomes
   `α ≤ β`). Turn this off with `inline_unicode` to keep the TeX source.
+- **Inline math as images** (`inline_images`, experimental): each paragraph, list item, or
+  heading that holds inline math is laid out as wrapping words with every formula drawn as a
+  one-row image at the text's size, on the text's baseline. Japanese text wraps by character.
+  In those blocks, bold, code spans, and link labels keep their text, but other Markdown styling
+  is dropped; blocks without inline math, tables, and code blocks stay ordinary Markdown.
 - Where an image cannot be drawn (missing binary, an error code, a timeout, or an unsupported
   terminal), the formula is shown as a Unicode line such as `x = (-b ± √(b² - 4ac))/(2a)`, never
   a blank. Invalid LaTeX keeps its source, and with `inline_unicode` off every undrawn formula
@@ -112,6 +117,7 @@ Set these in the mod's configuration in Claude Code.
 | `scale` | `1` | Size of one em relative to a terminal row (0.5 to 3) |
 | `cell_width` / `cell_height` | `0` | Device pixels per terminal column / row; `0` measures them from the terminal |
 | `inline_unicode` | `true` | Show inline `$...$` math as Unicode text |
+| `inline_images` | `false` | Draw inline `$...$` math as one-row images between the words (experimental) |
 | `tmath_path` | `tmath` | Command name or absolute path of the `tmath` binary |
 
 ## Terminal requirements
