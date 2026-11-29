@@ -89,4 +89,5 @@ land as separate docs commits, per AGENTS.md.
   slim `install.sh`, `package.json`, and CI. (AT-M-602, AT-M-603)
 - [x] **T-M-603** Remove superseded specs and evidence; rewrite README,
   docs, and AGENTS.md sources of truth for the two faces. (AT-M-602)
-- [ ] **T-M-604** Linux verification on evo. (AT-M-605)
+- [x] **T-M-604** Linux verification on evo. (AT-M-605; evidence:
+  `docs/evidence/2026-11-29-claude-code-mod-linux.md`)
