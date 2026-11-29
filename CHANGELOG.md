@@ -7,8 +7,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+The product is refocused on two faces (decision D5 in `specs/claude-code-mod-v1`): the
+terminal commands and the Claude Code mod.
+
 ### Removed
 
+- `tmath agent`, `tmath agent-viewer`, `tmath agent-enable`, `tmath agent-disable`, and
+  `tmath agent-allowed`, with the tmux pane watcher, the transcript adapter, the viewer pane
+  (status bar, scrollbar, visibility window, momentum scrolling), the agent message codec,
+  and the IPC limit module.
+- The `[agent]` config table. An existing `[agent]` table is ignored without a warning.
+- The shell integration (`scripts/shell/tmath-agent.sh`), the installer's
+  `--with-shell-integration` flag and rc-file edits, the coding-agent skill and its linking,
+  and the installer's default config file. `scripts/install.sh` installs the binary and the
+  launcher only.
+- The agent smokes, the agent viewer demo recorder and GIFs, the viewer scroll lab, the
+  native-engine experiment, the superseded V1 and V2 specs, and documents and evidence that
+  only described removed features (SECURITY.md, PRIVACY.md, SUPPORT.md, and CONTRIBUTING.md
+  are folded into the README).
 - The deprecated Node/KaTeX/Chromium renderer (`src/renderer/*`, `--engine node`,
   `TMATH_RENDER_WORKER`, Playwright postinstall). Rendering is native-only
   (RaTeX + Typst in-process). Install no longer requires Node.js or npm for
@@ -16,12 +32,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
+- Claude Code mod (`integrations/claude-code/`), installed with
+  `/plugin install tmath --marketplace sodeyama/terminal-math`. It draws display math in
+  Claude's replies as images through Claude Code's `Image` element, shows inline math as
+  Unicode, and opens a math pane with `/tmath`. Settings: `display`, `color`, `weight`,
+  `scale`, `cell_width`, `cell_height`, `inline_unicode`, `tmath_path`.
+- `tmath mod-render`: the mod's entry point. One bounded JSON request on stdin, cell-exact
+  PNGs rendered on a worker pool through a RaTeX + resvg math fast path, and cell geometry
+  read from the Claude Code process's terminal.
 - Phase 5 portability smokes: release footprint gate (`scripts/smoke-footprint.sh`,
   ≤ 60 MiB, no Node/browser dynamic deps), pipe render smoke, install-without-Node
   smoke, and a Linux x86_64 CI job (AT-3-801..803 build scope).
 
 ### Fixed
 
+- `tmath --help` names passthrough as the default tmux graphics route.
 - `scripts/install.sh` reads the workspace version from the root `Cargo.toml` again
   (the crate manifest uses `version.workspace = true`).
 - The outside-tmux auto-watch launch no longer opens a dedicated watcher pane:
