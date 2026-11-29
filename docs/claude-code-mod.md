@@ -7,17 +7,83 @@ binary and draws it as images through Claude Code's own `Image` element. It live
 
 ## Install
 
-1. Install the `tmath` binary so that `tmath mod-render` runs from your `PATH` (see
-   [Getting started](getting-started.md)). Check it with `tmath --help`, which lists
-   `mod-render`.
-2. In Claude Code, install the mod from this repository's marketplace:
+The mod has two parts: the `tmath` binary, which renders the formulas, and the mod itself, which
+Claude Code loads. Install the binary first.
 
-   ```text
-   /plugin install tmath --marketplace sodeyama/terminal-math
-   ```
+### 1. Install the `tmath` binary
 
-When Claude Code starts a session and `tmath mod-render` cannot run, the mod shows one toast and
-leaves the math as TeX text.
+Requirements: macOS (arm64) or Linux (x86_64), and a Rust toolchain
+(<https://rustup.rs>), because the installer builds from source. No TeX, Node, or browser is
+needed.
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/sodeyama/terminal-math/main/scripts/install.sh | bash
+```
+
+The installer clones the repository, builds the release binary (a few minutes the first time),
+installs it under `~/.local/share/tmath`, and writes a `tmath` launcher into `~/.local/bin`. It
+does not edit `PATH`; if `~/.local/bin` is not on your `PATH`, it prints the line to add. Details
+and installer options: [Getting started](getting-started.md).
+
+The installer ends with `tmath diagnose`, which checks the current terminal for the `render`
+and `watch` commands. If it reports a missing graphics capability (for example when run outside
+a Kitty-graphics terminal), the binary is still installed and the mod is unaffected; set
+`TMATH_SKIP_TESTS=1` to skip the check.
+
+Check that the mod's entry point runs:
+
+```sh
+echo '{"v":1,"items":[]}' | tmath mod-render
+# {"v":1,"geometry":{"cell_w":…,"cell_h":…,"source":"tty"},"items":[]}
+```
+
+### 2. Install the mod in Claude Code
+
+From a shell:
+
+```sh
+claude plugin install tmath --marketplace sodeyama/terminal-math
+```
+
+This adds the repository as the `terminal-math` marketplace and installs the mod for your user.
+Inside Claude Code the same command is `/plugin install tmath --marketplace
+sodeyama/terminal-math`. Start a new Claude Code session afterwards.
+
+Every [setting](#settings) has a default, so nothing needs configuring. To change one, run
+`/plugin configure tmath@terminal-math` inside Claude Code, or pipe a JSON object such as
+`{"display":"both"}` to `claude plugin configure tmath@terminal-math --values-stdin`. If `tmath`
+is not on the `PATH` Claude Code sees, set `tmath_path` to the binary's absolute path.
+
+### 3. Let images through tmux (only if you use tmux)
+
+Add to `~/.tmux.conf` and reload it (`tmux source-file ~/.tmux.conf`):
+
+```tmux
+set -g allow-passthrough on
+set -g focus-events on
+```
+
+If the terminal outside tmux is not reported as kitty or Ghostty (for example herdr, which
+reports `libghostty`), also export `CLAUDE_CODE_FORCE_TERMINAL_IMAGES=1` in the shell that
+starts Claude Code. See [Terminal requirements](#terminal-requirements).
+
+### 4. Try it
+
+Ask Claude for something with display math, such as "Derive the quadratic formula, with each
+step on its own line in `$$...$$`". The formulas appear as typeset images between the
+paragraphs; `/tmath` opens the math pane.
+
+When a session starts and `tmath mod-render` cannot run, the mod shows one toast and shows the
+math as Unicode text (or as TeX when `inline_unicode` is off).
+
+### Update and remove
+
+```sh
+claude plugin marketplace update terminal-math && claude plugin update tmath@terminal-math
+claude plugin uninstall tmath@terminal-math
+```
+
+Update the binary by re-running the install command.
 
 ## What it draws
 
@@ -26,8 +92,10 @@ leaves the math as TeX text.
   streams, only closed blocks are rendered; an open tail stays text.
 - **Inline math** (`$...$`) is shown as Unicode text (for example `$\alpha \le \beta$` becomes
   `α ≤ β`). Turn this off with `inline_unicode` to keep the TeX source.
-- Where an image cannot be drawn (unsupported terminal, missing binary, an error code, or a
-  timeout), the formula falls back to a Unicode rendering or the original TeX, never a blank.
+- Where an image cannot be drawn (missing binary, an error code, a timeout, or an unsupported
+  terminal), the formula is shown as a Unicode line such as `x = (-b ± √(b² - 4ac))/(2a)`, never
+  a blank. Invalid LaTeX keeps its source, and with `inline_unicode` off every undrawn formula
+  keeps its source.
 
 `/tmath` opens the math pane: a pane beside the transcript that shows recent replies with their
 prose and typeset formulas. It works in every `display` mode.
