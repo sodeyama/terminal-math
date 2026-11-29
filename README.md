@@ -25,8 +25,8 @@ It has two faces:
 *Claude Code in Ghostty with only this mod loaded and no user settings. Recorded with
 `scripts/record-claude-mod-gif.sh`.*
 
-Current release: **v0.3.0**
-([release notes](https://github.com/sodeyama/terminal-math/releases/tag/v0.3.0)). Verified on
+Current release: **v0.4.0**
+([release notes](https://github.com/sodeyama/terminal-math/releases/tag/v0.4.0)). Verified on
 macOS arm64 with Ghostty, inside and outside tmux. See [Compatibility](docs/compatibility.md).
 
 ## Speed

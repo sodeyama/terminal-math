@@ -1,6 +1,6 @@
 {
   "name": "terminal-math",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Render Markdown and LaTeX as scrollable terminal images.",
   "private": true,
   "type": "module",

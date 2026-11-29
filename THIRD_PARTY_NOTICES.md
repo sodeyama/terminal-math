@@ -3,7 +3,7 @@
 Terminal Math (`tmath`) is MIT licensed. The release binary embeds or links the
 third-party components below. Each component remains under its own license.
 
-This inventory summarizes the native renderer stack shipped in `0.3.0` after the
+This inventory summarizes the native renderer stack shipped since `0.3.0` after the
 Node/Chromium renderer was removed (V3 Phase 5, T3-502). It does not replace the
 full license texts in each upstream repository or crate.
 

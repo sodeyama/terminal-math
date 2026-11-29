@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-29
+
 The product is refocused on two faces (decision D5 in `specs/claude-code-mod-v1`): the
 terminal commands and the Claude Code mod.
 
@@ -25,6 +27,8 @@ terminal commands and the Claude Code mod.
   native-engine experiment, the superseded V1 and V2 specs, and documents and evidence that
   only described removed features (SECURITY.md, PRIVACY.md, SUPPORT.md, and CONTRIBUTING.md
   are folded into the README).
+- The GitHub Actions workflow; checks run locally and on a Linux host (decision D6).
+- The unused macOS native scroll helper (Swift) and its build script.
 - The deprecated Node/KaTeX/Chromium renderer (`src/renderer/*`, `--engine node`,
   `TMATH_RENDER_WORKER`, Playwright postinstall). Rendering is native-only
   (RaTeX + Typst in-process). Install no longer requires Node.js or npm for
@@ -33,27 +37,25 @@ terminal commands and the Claude Code mod.
 ### Added
 
 - Claude Code mod (`integrations/claude-code/`), installed with
-  `/plugin install tmath --marketplace sodeyama/terminal-math`. It draws display math in
+  `claude plugin install tmath --marketplace sodeyama/terminal-math`. It draws display math in
   Claude's replies as images through Claude Code's `Image` element, shows inline math as
   Unicode, and opens a math pane with `/tmath`. Settings: `display`, `color`, `weight`,
   `scale`, `cell_width`, `cell_height`, `inline_unicode`, `tmath_path`.
 - `tmath mod-render`: the mod's entry point. One bounded JSON request on stdin, cell-exact
   PNGs rendered on a worker pool through a RaTeX + resvg math fast path, and cell geometry
   read from the Claude Code process's terminal.
-- Phase 5 portability smokes: release footprint gate (`scripts/smoke-footprint.sh`,
-  ≤ 60 MiB, no Node/browser dynamic deps), pipe render smoke, install-without-Node
-  smoke, and a Linux x86_64 CI job (AT-3-801..803 build scope).
+- Undrawn display formulas (no binary, an error, a timeout, or the image budget) are shown as
+  Unicode text instead of TeX; `inline_unicode = false` keeps the TeX source.
+- Portability smokes: release footprint gate (`scripts/smoke-footprint.sh`, ≤ 60 MiB, no
+  Node/browser dynamic deps), pipe render smoke, and install-without-Node smoke.
+- Install guide for the binary and the mod (`docs/claude-code-mod.md`), the rendering speed
+  in the README, and demo GIFs recorded with `scripts/record-claude-mod-gif.sh`.
 
 ### Fixed
 
 - `tmath --help` names passthrough as the default tmux graphics route.
 - `scripts/install.sh` reads the workspace version from the root `Cargo.toml` again
   (the crate manifest uses `version.workspace = true`).
-- The outside-tmux auto-watch launch no longer opens a dedicated watcher pane:
-  the watcher runs as a background process, so the session shows only the
-  wrapped command and the viewer pane. Transport env
-  (`TMATH_TMUX_TRANSPORT`, `TMATH_DPR`, `TMATH_DEBUG_LOG`) now reaches the
-  watcher by ordinary environment inheritance.
 
 ## [0.3.0] - 2026-08-06
 

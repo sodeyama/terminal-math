@@ -1,6 +1,6 @@
 # Getting Started
 
-This guide covers installing Terminal Math 0.3.0 and rendering documents in the terminal.
+This guide covers installing Terminal Math 0.4.0 and rendering documents in the terminal.
 For the Claude Code mod, see [Claude Code mod](claude-code-mod.md). The verified platform is
 macOS with Ghostty, inside and outside tmux; see [Compatibility](compatibility.md) for the full
 matrix.
