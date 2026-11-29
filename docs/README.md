@@ -24,9 +24,7 @@ The implementation contract lives outside this directory:
   `tmath mod-render`, including decision D5 (the product refocus).
 - [`specs/terminal-math-v3/`](../specs/terminal-math-v3/): the native renderer, `tmath render`,
   and `tmath watch`.
-- [`specs/stream-open-tail-v1/`](../specs/stream-open-tail-v1/) and
-  [`specs/runtime-reliability-v1/`](../specs/runtime-reliability-v1/): streaming and install
-  reliability fixes.
+- [`specs/stream-open-tail-v1/`](../specs/stream-open-tail-v1/): the streaming open-tail fix.
 
 When these documents disagree, follow the precedence in [AGENTS.md](../AGENTS.md).
 

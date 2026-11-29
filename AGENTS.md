@@ -51,8 +51,7 @@ Use the following precedence when requirements disagree:
    and the product scope (decision D5)
 3. `specs/terminal-math-v3/` (tests, then plans, then tasks) for the native renderer,
    `tmath render`, and `tmath watch`; its agent watcher and viewer scope is removed
-4. `specs/stream-open-tail-v1/` and `specs/runtime-reliability-v1/` for the streaming and
-   install fixes they cover
+4. `specs/stream-open-tail-v1/` for the streaming open-tail fix
 5. Current official Kitty graphics protocol documentation
 6. `docs/architecture.md`
 7. `docs/evidence/`
@@ -145,7 +144,6 @@ docs/
 specs/claude-code-mod-v1/      # the mod, mod-render, and the D5 product scope
 specs/terminal-math-v3/        # native renderer, render, and watch
 specs/stream-open-tail-v1/     # streaming open-tail fix
-specs/runtime-reliability-v1/  # launcher and install reliability
 ```
 
 Keep generated output under `dist/` and `target/`, coverage under `coverage/`, and local runtime
